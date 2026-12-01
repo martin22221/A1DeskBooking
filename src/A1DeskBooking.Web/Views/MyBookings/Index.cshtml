@@ -1,0 +1,133 @@
+@model MyBookingsVm
+@{
+    ViewData["Title"] = "Моите резервации";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    object RouteFor(int p) => new { status = Model.Status, period = Model.Period, date = Model.Date is null ? null : Fmt.Iso(Model.Date.Value), q = Model.Search, page = p };
+    var from = Model.Total == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var to = Math.Min(Model.Total, Model.Page * Model.PageSize);
+    var filtered = Model.Status is not null || Model.Period is not null || Model.Date is not null || !string.IsNullOrWhiteSpace(Model.Search);
+}
+
+<div class="page-head">
+    <div>
+        <h1>Моите резервации</h1>
+        <p>Списък с предстоящи и минали резервации с възможност за преглед, промяна и анулиране.</p>
+    </div>
+    <a class="btn btn-primary" asp-controller="Booking" asp-action="New">+ Нова резервация</a>
+</div>
+
+<section class="card">
+    <form method="get" class="card-header toolbar" role="search">
+        <div class="field">
+            <label for="status">Статус</label>
+            <select id="status" name="status">
+                <option value="" selected="@(Model.Status is null)">Всички статуси</option>
+                <option value="active" selected="@(Model.Status == "active")">Активни (неанулирани)</option>
+                <option value="confirmed" selected="@(Model.Status == "confirmed")">Потвърдени</option>
+                <option value="checkedin" selected="@(Model.Status == "checkedin")">Чекирани</option>
+                <option value="cancelled" selected="@(Model.Status == "cancelled")">Анулирани</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="period">Период</label>
+            <select id="period" name="period">
+                <option value="" selected="@(Model.Period is null)">Всички</option>
+                <option value="upcoming" selected="@(Model.Period == "upcoming")">Предстоящи</option>
+                <option value="past" selected="@(Model.Period == "past")">Минали</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="date">Дата</label>
+            <input type="date" id="date" name="date" value="@(Model.Date is null ? "" : Fmt.Iso(Model.Date.Value))" />
+        </div>
+        <div class="field grow">
+            <label for="q">Търсене</label>
+            <input type="search" id="q" name="q" value="@Model.Search" placeholder="Търсене по бюро, офис, зона или номер…" />
+        </div>
+        <button type="submit" class="btn">Търси</button>
+        @if (filtered)
+        {
+            <a class="btn" asp-action="Index">Изчисти</a>
+        }
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">
+            <div class="icon" aria-hidden="true">▢</div>
+            @if (filtered)
+            {
+                <h3>Няма резервации по зададените критерии</h3>
+                <p>Променете филтрите или изчистете търсенето.</p>
+                <a class="btn" asp-action="Index">Изчисти филтрите</a>
+            }
+            else
+            {
+                <h3>Все още нямате резервации</h3>
+                <p>Направете първата си резервация на работно място.</p>
+                <a class="btn btn-primary" asp-controller="Booking" asp-action="New">Нова резервация</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table table-stack">
+                <thead><tr><th>№</th><th>Офис / зона</th><th>Бюро</th><th>Дата</th><th>Време</th><th>Статус</th><th class="right">Действия</th></tr></thead>
+                <tbody>
+                @foreach (var b in Model.Items)
+                {
+                    <tr>
+                        <td data-label="№" class="nowrap">#@b.Code</td>
+                        <td data-label="Офис / зона">@b.Desk.Zone.Floor.Office.ShortName – ет. @b.Desk.Zone.Floor.Number, зона @b.Desk.Zone.Code</td>
+                        <td data-label="Бюро"><span class="desk-no">Бюро @b.Desk.Number</span></td>
+                        <td data-label="Дата" class="nowrap">@Fmt.Date(b.Date)</td>
+                        <td data-label="Време" class="nowrap">Цял ден <span class="muted small">(@Fmt.Range(b.StartTime, b.EndTime))</span></td>
+                        <td data-label="Статус"><partial name="_StatusBadge" model="b" /> <partial name="_TimeBadge" model="(b, Model.Today)" /></td>
+                        <td class="right"><partial name="_BookingActions" model="(b, Model.Now, returnUrl)" /></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="pager">
+            <span class="muted small">Показани @from–@to от общо @Model.Total резервации</span>
+            <nav class="pages" aria-label="Страници">
+                @if (Model.Page > 1) { <a href="@Url.Action("Index", RouteFor(Model.Page - 1))">Предишна</a> } else { <span class="off">Предишна</span> }
+                @for (var p = 1; p <= Model.Pages; p++)
+                {
+                    if (p == Model.Page) { <span class="current" aria-current="page">@p</span> }
+                    else if (p == 1 || p == Model.Pages || Math.Abs(p - Model.Page) <= 2) { <a href="@Url.Action("Index", RouteFor(p))">@p</a> }
+                    else if (Math.Abs(p - Model.Page) == 3) { <span class="off">…</span> }
+                }
+                @if (Model.Page < Model.Pages) { <a href="@Url.Action("Index", RouteFor(Model.Page + 1))">Следваща</a> } else { <span class="off">Следваща</span> }
+            </nav>
+        </div>
+    }
+</section>
+
+<section class="grid grid-3 mt-16">
+    <div class="card kpi">
+        <div class="eyebrow">Предстоящи резервации</div>
+        <div class="value">@Model.UpcomingActive активни</div>
+        <div class="hint">@(Model.Next is { } n ? $"Следваща: {Fmt.Relative(n.Date, Model.Today)} · бюро {n.Desk.Number}" : "Нямате предстоящи резервации.")</div>
+    </div>
+    <div class="card kpi">
+        <div class="eyebrow">Посещения този месец</div>
+        <div class="value">@Model.VisitsThisMonth @(Model.VisitsThisMonth == 1 ? "посещение" : "посещения")</div>
+        <div class="hint">Броят се само потвърдените с чекиране присъствия (от общо @Model.BookingsThisMonth резервации за месеца).</div>
+    </div>
+    <div class="card kpi">
+        <div class="eyebrow">Любимо бюро</div>
+        @if (Model.FavoriteDesk is { } fav)
+        {
+            <div class="value">Бюро @fav.Desk.Number</div>
+            <div class="hint">Резервирано @fav.TimesThisMonth @(fav.TimesThisMonth == 1 ? "път" : "пъти") този месец · @(fav.FromProfile ? "от профила" : "най-често използвано")</div>
+        }
+        else
+        {
+            <div class="value">—</div>
+            <div class="hint">Задайте любимо бюро в <a asp-controller="Profile" asp-action="Index">профила</a>.</div>
+        }
+    </div>
+</section>

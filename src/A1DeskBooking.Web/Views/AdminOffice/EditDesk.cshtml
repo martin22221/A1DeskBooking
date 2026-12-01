@@ -1,0 +1,42 @@
+@model DeskForm
+@{ ViewData["Title"] = Model.Id == 0 ? "Ново бюро" : $"Бюро {Model.Number}"; }
+<div class="page-head">
+    <div>
+        <a class="small" asp-action="Index" asp-route-zoneId="@Model.ZoneId">← Настройки на офиса</a>
+        <h1 class="mt-8">@(Model.Id == 0 ? "Ново бюро" : $"Редакция на бюро {Model.Number}")</h1>
+    </div>
+</div>
+<section class="card card-body" style="max-width:860px">
+    <form asp-action="EditDesk" method="post" novalidate>
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="ZoneId" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+        <div class="form-row-3">
+            <div class="field"><label asp-for="Number">Номер</label><input asp-for="Number" /><span asp-validation-for="Number" class="field-error"></span></div>
+            <div class="field"><label asp-for="Row">Ред в схемата</label><input asp-for="Row" type="number" min="1" max="12" /><span asp-validation-for="Row" class="field-error"></span></div>
+            <div class="field"><label asp-for="Col">Колона в схемата</label><input asp-for="Col" type="number" min="1" max="12" /><span asp-validation-for="Col" class="field-error"></span></div>
+        </div>
+        <div class="field"><label asp-for="Title">Кратко заглавие</label><input asp-for="Title" /><span asp-validation-for="Title" class="field-error"></span></div>
+        <div class="field"><label asp-for="Description">Описание</label><textarea asp-for="Description"></textarea></div>
+        <hr class="section-sep" />
+        <div class="label" style="margin-bottom:10px">Оборудване</div>
+        <div class="checks-inline" style="margin-bottom:16px">
+            <label class="check"><input type="checkbox" asp-for="HasMonitor" /> Външен монитор</label>
+            <label class="check"><input type="checkbox" asp-for="HasDockingUsbC" /> USB-C докинг станция</label>
+            <label class="check"><input type="checkbox" asp-for="IsAdjustable" /> Регулируемо бюро</label>
+            <label class="check"><input type="checkbox" asp-for="NearWindow" /> До прозореца</label>
+        </div>
+        <div class="form-row">
+            <div class="field"><label asp-for="MonitorDetails">Монитор (модел)</label><input asp-for="MonitorDetails" /></div>
+            <div class="field"><label asp-for="ChairDetails">Стол</label><input asp-for="ChairDetails" /></div>
+        </div>
+        <div class="form-row">
+            <div class="field"><label asp-for="PowerDetails">Контакти</label><input asp-for="PowerDetails" /></div>
+            <div class="field"><label asp-for="NetworkDetails">Интернет</label><input asp-for="NetworkDetails" /></div>
+        </div>
+        <div class="page-actions">
+            <button class="btn btn-primary" type="submit">Запази</button>
+            <a class="btn" asp-action="Index" asp-route-zoneId="@Model.ZoneId">Откажи</a>
+        </div>
+    </form>
+</section>

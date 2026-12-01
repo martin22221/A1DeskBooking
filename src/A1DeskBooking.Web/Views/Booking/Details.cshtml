@@ -1,0 +1,113 @@
+@model DetailsVm
+@{
+    ViewData["Title"] = $"Бюро {Model.Desk.Number}";
+    var d = Model.Desk;
+    var date = Model.Q.Date!.Value;
+    var summary = $"{Fmt.Date(date)} · {Fmt.Range(Model.Office.WorkdayStart, Model.Office.WorkdayEnd)} | {Model.Office.ShortName}, {Model.Floor.Name}";
+}
+
+<partial name="_Stepper" model="(3, (BookingQuery?)Model.Q, (string?)summary)" />
+<partial name="_EditBanner" model="Model.Editing" />
+
+<div class="page-head">
+    <div>
+        <h1>Детайли за избраното бюро</h1>
+        <p>Прегледайте характеристиките и удобствата на работното място преди да потвърдите.</p>
+    </div>
+</div>
+
+<div class="with-side">
+    <div class="stack">
+        <section class="card card-body">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+                <div>
+                    <span class="badge badge-admin" style="padding:3px 10px">Бюро @d.Number</span>
+                    <h2 class="mt-8" style="font-size:1.25rem">@Model.Floor.Name, зона @d.Zone.Code – @d.Title</h2>
+                    <p class="muted small">@d.Zone.Name · @Model.Office.Name</p>
+                </div>
+                <div style="text-align:right">
+                    <div class="eyebrow">Статус</div>
+                    <span class="badge badge-confirmed mt-8">Свободно за @Fmt.Date(date)</span>
+                </div>
+            </div>
+            <div class="desk-hero">
+                <partial name="_DeskIllustration" model="d" />
+            </div>
+            <p>@d.Description</p>
+            @if (!string.IsNullOrEmpty(d.Zone.Description))
+            {
+                <p class="muted small mt-8">За зоната: @d.Zone.Description</p>
+            }
+        </section>
+
+        <section class="card card-body">
+            <h2 class="card-title">Налични удобства на работното място</h2>
+            <div class="amenities mt-16">
+                <div class="amenity @(d.HasMonitor ? "" : "off")">
+                    <div class="ico"><partial name="_Icon" model="@("monitor")" /></div>
+                    <div><strong>Външен монитор</strong><span>@(d.HasMonitor ? d.MonitorDetails : "Няма – само лаптоп")</span></div>
+                </div>
+                <div class="amenity">
+                    <div class="ico"><partial name="_Icon" model="@("power")" /></div>
+                    <div><strong>Електрически контакти</strong><span>@d.PowerDetails</span></div>
+                </div>
+                <div class="amenity">
+                    <div class="ico"><partial name="_Icon" model="@("network")" /></div>
+                    <div><strong>Високоскоростен интернет</strong><span>@d.NetworkDetails</span></div>
+                </div>
+                <div class="amenity">
+                    <div class="ico"><partial name="_Icon" model="@("chair")" /></div>
+                    <div><strong>Ергономичен стол</strong><span>@d.ChairDetails</span></div>
+                </div>
+                <div class="amenity @(d.HasDockingUsbC ? "" : "off")">
+                    <div class="ico"><partial name="_Icon" model="@("dock")" /></div>
+                    <div><strong>Докинг станция USB-C</strong><span>@(d.HasDockingUsbC ? "Зареждане и видео с един кабел" : "Няма докинг станция")</span></div>
+                </div>
+                <div class="amenity @(d.IsAdjustable ? "" : "off")">
+                    <div class="ico"><partial name="_Icon" model="@("height")" /></div>
+                    <div><strong>Регулируемо бюро</strong><span>@(d.IsAdjustable ? "Електрическо, за работа прав или седнал" : "Фиксирана височина")</span></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <aside class="stack">
+        <section class="card card-body">
+            <h2 class="card-title">Параметри на резервацията</h2>
+            <dl class="kv mt-16">
+                <dt>Офис</dt><dd>@Model.Office.Name</dd>
+                <dt>Етаж / зона</dt><dd>@Model.Floor.Name, зона @d.Zone.Code</dd>
+                <dt>Бюро</dt><dd class="text-red">№ @d.Number</dd>
+                <dt>Дата</dt><dd>@Fmt.DateLong(date)</dd>
+                <dt>Времеви слот</dt><dd>Цял ден (@Fmt.Range(Model.Office.WorkdayStart, Model.Office.WorkdayEnd))</dd>
+            </dl>
+            <hr class="section-sep" />
+            <form asp-action="Confirm" method="post" data-once>
+                <input type="hidden" name="DeskId" value="@d.Id" />
+                <input type="hidden" name="Date" value="@Fmt.Iso(date)" />
+                <input type="hidden" name="RequestToken" value="@Model.RequestToken" />
+                <input type="hidden" name="OfficeId" value="@Model.Office.Id" />
+                <input type="hidden" name="FloorId" value="@Model.Floor.Id" />
+                <input type="hidden" name="ZoneId" value="@d.ZoneId" />
+                @if (Model.Q.Monitor) { <input type="hidden" name="Monitor" value="true" /> }
+                @if (Model.Q.Docking) { <input type="hidden" name="Docking" value="true" /> }
+                @if (Model.Q.Adjustable) { <input type="hidden" name="Adjustable" value="true" /> }
+                @if (Model.Q.EditId is not null) { <input type="hidden" name="EditId" value="@Model.Q.EditId" /> }
+                <div class="field">
+                    <label for="Note">Бележка към резервацията (по желание)</label>
+                    <textarea id="Note" name="Note" maxlength="500" placeholder="Напр. нужен ми е допълнителен кабел…">@Model.Note</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">@(Model.Editing is null ? "Потвърди резервацията" : "Запази промяната")</button>
+                <a class="btn btn-block mt-8" href="@Url.Action("Map", Model.Q.ToRoute())">Назад към картата</a>
+            </form>
+        </section>
+        <section class="card card-body">
+            <div class="eyebrow">Важна информация</div>
+            <ul class="info-list mt-8 small">
+                <li>Наличността се проверява отново при потвърждаване.</li>
+                <li>Чекирайте се между @Fmt.Time(BookingRules.CheckInOpens) и @Fmt.Time(BookingRules.CheckInCloses) ч. в деня на резервацията – иначе тя се анулира автоматично.</li>
+                <li>Промяна или анулиране – до @BookingRules.ChangeDeadline.TotalHours.ToString("0") часа преди началото на работния ден.</li>
+            </ul>
+        </section>
+    </aside>
+</div>

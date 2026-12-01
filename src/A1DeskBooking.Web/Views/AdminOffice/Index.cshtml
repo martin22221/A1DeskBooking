@@ -1,0 +1,131 @@
+@model OfficeSettingsVm
+@{ ViewData["Title"] = "Настройки на офиса"; }
+<div class="page-head">
+    <div>
+        <a class="small" asp-controller="Admin" asp-action="Index">← Админ панел</a>
+        <h1 class="mt-8">Настройки на офиса</h1>
+        <p>Офиси, работно време, етажи, зони, бюра и оборудване.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" asp-action="EditOffice" asp-route-id="0">+ Нов офис</a>
+    </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start" id="office-layout">
+    <ul class="tree">
+        @foreach (var o in Model.Offices)
+        {
+            <li>
+                <div class="office-head">
+                    <div>
+                        <strong>@o.Name</strong> @if (!o.IsActive) { <span class="badge badge-cancelled">неактивен</span> }
+                        <div class="muted small">@o.Address · @Fmt.Range(o.WorkdayStart, o.WorkdayEnd) · @(o.OpenOnWeekends ? "всеки ден" : "пон.–пет.")</div>
+                    </div>
+                    <a class="btn btn-sm" asp-action="EditOffice" asp-route-id="@o.Id">Редакция</a>
+                </div>
+                @foreach (var f in o.Floors.OrderBy(f => f.Number))
+                {
+                    <div class="floor">
+                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+                            <strong>@f.Name</strong>
+                            <span class="muted small">@f.Zones.Sum(z => z.Desks.Count) бюра</span>
+                        </div>
+                        <div class="zone-chips">
+                            @foreach (var z in f.Zones.OrderBy(z => z.Code))
+                            {
+                                <a class="@(z.Id == Model.ZoneId ? "active" : "")" asp-action="Index" asp-route-zoneId="@z.Id">@z.Code · @z.Desks.Count</a>
+                            }
+                            <a asp-action="EditZone" asp-route-id="0" asp-route-floorId="@f.Id">+ зона</a>
+                        </div>
+                    </div>
+                }
+                <form asp-action="AddFloor" method="post" class="floor toolbar" style="gap:8px">
+                    <input type="hidden" name="OfficeId" value="@o.Id" />
+                    <div class="field" style="width:90px"><label for="fn-@o.Id">№</label><input id="fn-@o.Id" type="number" name="Number" min="-5" max="100" required /></div>
+                    <div class="field grow" style="min-width:120px"><label for="fname-@o.Id">Нов етаж</label><input id="fname-@o.Id" name="Name" placeholder="Етаж 4" required /></div>
+                    <button class="btn btn-sm" type="submit">Добави</button>
+                </form>
+            </li>
+        }
+    </ul>
+
+    <section class="card">
+        @if (Model.Zone is null)
+        {
+            <div class="empty">
+                <div class="icon" aria-hidden="true">▦</div>
+                <h3>Изберете зона</h3>
+                <p>Изберете зона отляво, за да управлявате бюрата и оборудването в нея.</p>
+            </div>
+        }
+        else
+        {
+            var z = Model.Zone;
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Зона @z.Code – @z.Name</h2>
+                    <div class="muted small">@z.Floor.Office.Name · @z.Floor.Name · схема @z.GridRows × @z.GridColumns</div>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-sm" asp-action="EditZone" asp-route-id="@z.Id">Редакция на зоната</a>
+                    <a class="btn btn-sm btn-primary" asp-action="EditDesk" asp-route-id="0" asp-route-zoneId="@z.Id">+ Ново бюро</a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="mini-map" style="grid-template-columns: repeat(@z.GridColumns, 1fr); max-width:520px">
+                    @foreach (var f in z.Features)
+                    {
+                        <div class="m feature" style="grid-row:@f.Row; grid-column:@f.Col / span @f.ColSpan">@f.Label</div>
+                    }
+                    @foreach (var d in z.Desks)
+                    {
+                        <div class="m @(d.IsAvailable ? "free" : "unavailable")" style="grid-row:@d.Row; grid-column:@d.Col" title="Бюро @d.Number">@d.Number</div>
+                    }
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="table table-wide">
+                    <thead><tr><th>Бюро</th><th>Позиция</th><th>Оборудване</th><th>Състояние</th><th>Предстоящи</th><th class="right">Действия</th></tr></thead>
+                    <tbody>
+                    @foreach (var d in z.Desks.OrderBy(d => d.Number))
+                    {
+                        var future = Model.FutureBookingsByDesk.GetValueOrDefault(d.Id);
+                        <tr>
+                            <td><span class="desk-no">@d.Number</span><div class="muted xs">@d.Title</div></td>
+                            <td class="nowrap">ред @d.Row, кол. @d.Col</td>
+                            <td>
+                                <div class="tags">
+                                    <span class="tag @(d.HasMonitor ? "on" : "")">Монитор@(d.HasMonitor ? ": " + d.MonitorDetails : " – няма")</span>
+                                    <span class="tag @(d.HasDockingUsbC ? "on" : "")">USB-C док</span>
+                                    <span class="tag @(d.IsAdjustable ? "on" : "")">Регулируемо</span>
+                                </div>
+                            </td>
+                            <td>
+                                @if (d.IsAvailable) { <span class="badge badge-active">Достъпно</span> }
+                                else { <span class="badge badge-cancelled" title="@d.UnavailableReason">Недостъпно</span><div class="muted xs">@d.UnavailableReason</div> }
+                            </td>
+                            <td>@future</td>
+                            <td class="right">
+                                <div class="actions">
+                                    <a class="btn btn-sm" asp-action="EditDesk" asp-route-id="@d.Id">Редакция</a>
+                                    @if (d.IsAvailable)
+                                    {
+                                        <a class="btn btn-sm btn-danger-outline" asp-action="Availability" asp-route-id="@d.Id">Маркирай недостъпно</a>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="MarkAvailable" asp-route-id="@d.Id" method="post" class="inline"><button class="btn btn-sm" type="submit">Направи достъпно</button></form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+<style>
+    @@media (max-width: 960px) { #office-layout { grid-template-columns: minmax(0,1fr) !important; } }
+</style>

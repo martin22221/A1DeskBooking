@@ -1,0 +1,82 @@
+@inject SofiaTime Time
+@{
+    var current = Context.CurrentUser();
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    string Active(params string[] names) => names.Contains(controller) ? "active" : "";
+    var title = ViewData["Title"] as string;
+}
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(string.IsNullOrEmpty(title) ? "" : title + " · ")A1 Office Desk Booking</title>
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header class="topbar">
+    <div class="container">
+        <a class="brand" href="/" aria-label="A1 Office Desk Booking – начало">
+            <span class="brand-mark" aria-hidden="true">A1</span>
+            <span>Office Desk Booking</span>
+            @if (current is null) { <span class="brand-sub">· Система за резервации</span> }
+        </a>
+        @if (current is not null)
+        {
+            <button class="nav-toggle" type="button" aria-label="Меню" aria-expanded="false" aria-controls="main-nav"><span></span><span></span><span></span></button>
+            <nav class="nav" id="main-nav" aria-label="Основна навигация">
+                <a class="@Active("Home")" asp-controller="Home" asp-action="Index">Табло</a>
+                <a class="@Active("Booking")" asp-controller="Booking" asp-action="New">Нова резервация</a>
+                <a class="@Active("MyBookings")" asp-controller="MyBookings" asp-action="Index">Моите резервации</a>
+                <a class="@Active("Profile")" asp-controller="Profile" asp-action="Index">Профил</a>
+                @if (isAdmin)
+                {
+                    <a class="@Active("Admin", "AdminOffice")" asp-controller="Admin" asp-action="Index">Админ панел</a>
+                }
+            </nav>
+            <div class="userbox">
+                <span class="hello">Здравейте, <strong>@current.FullName</strong></span>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="inline">
+                    <button type="submit" class="btn btn-sm">Изход</button>
+                </form>
+            </div>
+        }
+    </div>
+</header>
+
+<main>
+    <div class="container">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </div>
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <span>A1 Office Desk Booking © @Time.Now.Year · Всички права запазени</span>
+        <span>Часова зона: Europe/Sofia</span>
+    </div>
+</footer>
+
+@if (current is not null)
+{
+    <dialog class="confirm" id="confirm-dialog" aria-labelledby="confirm-title">
+        <form method="post" class="card-body">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="" />
+            <h2 id="confirm-title">Потвърждение</h2>
+            <p id="confirm-text" class="muted"></p>
+            <div class="actions">
+                <button type="button" class="btn" id="confirm-cancel">Откажи</button>
+                <button type="submit" class="btn btn-primary" id="confirm-submit">Потвърди</button>
+            </div>
+        </form>
+    </dialog>
+}
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

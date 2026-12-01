@@ -1,0 +1,89 @@
+@model EditUserVm
+@{
+    ViewData["Title"] = $"Редакция – {Model.FullName}";
+    var isSelf = Model.Id == Context.CurrentUser()!.Id;
+}
+<div class="page-head">
+    <div>
+        <a class="small" asp-action="Index" asp-fragment="users">← Админ панел</a>
+        <h1 class="mt-8">Редакция на потребител</h1>
+        <p>@Model.FullName · @Model.Email</p>
+    </div>
+</div>
+
+<div class="with-side">
+    <section class="card card-body">
+        <form asp-action="EditUser" method="post" novalidate>
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+            <div class="form-row">
+                <div class="field"><label asp-for="FullName">Име и фамилия</label><input asp-for="FullName" /><span asp-validation-for="FullName" class="field-error"></span></div>
+                <div class="field"><label asp-for="Email">Имейл</label><input asp-for="Email" type="email" /><span asp-validation-for="Email" class="field-error"></span></div>
+            </div>
+            <div class="form-row">
+                <div class="field"><label asp-for="Department">Отдел</label><input asp-for="Department" /><span asp-validation-for="Department" class="field-error"></span></div>
+                <div class="field"><label asp-for="Phone">Телефон</label><input asp-for="Phone" type="tel" /><span asp-validation-for="Phone" class="field-error"></span></div>
+            </div>
+            <label class="check"><input type="checkbox" asp-for="IsAdmin" disabled="@isSelf" /> Администратор (достъп до административния панел)</label>
+            @if (isSelf)
+            {
+                <input type="hidden" name="IsAdmin" value="true" />
+                <p class="muted xs mt-8">Не можете да премахнете собствените си администраторски права.</p>
+            }
+            <span asp-validation-for="IsAdmin" class="field-error"></span>
+            <div class="page-actions mt-20">
+                <button class="btn btn-primary" type="submit">Запази</button>
+                <a class="btn" asp-action="Index">Откажи</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="stack">
+        <section class="card card-body" id="status">
+            <h2 class="card-title">Статус на профила</h2>
+            <p class="mt-8">Текущ статус: <strong>@(Model.Status switch { UserStatus.Active => "Активен", UserStatus.Pending => "Очаква одобрение", UserStatus.Blocked => "Блокиран", _ => "Отхвърлен" })</strong></p>
+            <p class="muted small">Предстоящи активни резервации: @Model.FutureBookings</p>
+            @if (!isSelf)
+            {
+                <form asp-action="SetStatus" method="post" class="mt-16 stack" data-once>
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="returnUrl" value="@Url.Action("EditUser", new { id = Model.Id })" />
+                    @switch (Model.Status)
+                    {
+                        case UserStatus.Pending:
+                            <button class="btn btn-success btn-block" name="op" value="approve">Одобри</button>
+                            <button class="btn btn-danger-outline btn-block" name="op" value="reject">Отхвърли</button>
+                            break;
+                        case UserStatus.Active:
+                            <p class="small">При блокиране потребителят губи достъп веднага, а предстоящите му потвърдени резервации (@Model.FutureBookings) се анулират.</p>
+                            <button class="btn btn-danger-outline btn-block" name="op" value="block">Блокирай профила</button>
+                            break;
+                        default:
+                            <button class="btn btn-block" name="op" value="unblock">Активирай профила</button>
+                            break;
+                    }
+                </form>
+            }
+        </section>
+        <section class="card">
+            <div class="card-header"><h2 class="card-title">Последни резервации</h2></div>
+            @if (Model.RecentBookings.Count == 0)
+            {
+                <p class="muted small card-body">Няма резервации.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <tbody>
+                        @foreach (var b in Model.RecentBookings)
+                        {
+                            <tr><td class="nowrap">@Fmt.Date(b.Date)</td><td>Бюро @b.Desk.Number</td><td><partial name="_StatusBadge" model="b" /></td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </aside>
+</div>

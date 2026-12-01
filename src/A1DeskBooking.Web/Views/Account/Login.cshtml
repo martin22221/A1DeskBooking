@@ -1,0 +1,34 @@
+@model LoginVm
+@{ ViewData["Title"] = "Вход"; }
+<div class="auth-wrap">
+    <div class="card auth-card">
+        <div class="card-body">
+            <h1>Вход в системата</h1>
+            <p class="sub">A1 Office Desk Booking</p>
+            @if (ViewBag.Reason is string reason)
+            {
+                <div class="alert alert-warning" role="alert">@reason</div>
+            }
+            @if (ViewBag.Info is string info)
+            {
+                <div class="alert alert-success" role="status">@info</div>
+            }
+            <form asp-action="Login" method="post" novalidate data-once>
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div class="field">
+                    <label asp-for="Email">Потребителско име / имейл</label>
+                    <input asp-for="Email" type="email" autocomplete="username" placeholder="ime.familia@a1desk.test" autofocus />
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Password">Парола</label>
+                    <input asp-for="Password" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Вход</button>
+            </form>
+            <p class="auth-foot">Нямате профил? <a asp-action="Register">Заявете регистрация</a> – активира се след одобрение от администратор.</p>
+        </div>
+    </div>
+</div>

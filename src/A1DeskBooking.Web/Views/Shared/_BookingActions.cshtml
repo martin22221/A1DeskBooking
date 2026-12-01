@@ -1,0 +1,43 @@
+@model (Booking B, DateTime Now, string ReturnUrl)
+@{
+    var b = Model.B;
+    var modifyErr = BookingRules.CanModify(b, Model.Now);
+    var checkErr = BookingRules.CanCheckIn(b, Model.Now);
+    var today = DateOnly.FromDateTime(Model.Now);
+    var canCheckInToday = b.Status == BookingStatus.Confirmed && b.Date == today;
+}
+<div class="actions">
+    <a class="btn btn-sm" asp-controller="Booking" asp-action="View" asp-route-id="@b.Id">Преглед</a>
+    @if (canCheckInToday)
+    {
+        if (checkErr is null)
+        {
+            <form asp-controller="Booking" asp-action="CheckIn" asp-route-id="@b.Id" method="post" class="inline" data-once>
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button type="submit" class="btn btn-sm btn-success">Чекирай се</button>
+            </form>
+        }
+        else
+        {
+            <button type="button" class="btn btn-sm" disabled title="@checkErr">Чекирай се</button>
+        }
+    }
+    @if (b.Status == BookingStatus.Confirmed)
+    {
+        if (modifyErr is null)
+        {
+            <a class="btn btn-sm" asp-controller="Booking" asp-action="Edit" asp-route-id="@b.Id">Промени</a>
+            <a class="btn btn-sm btn-danger-outline"
+               href="@Url.Action("CancelConfirm", "Booking", new { id = b.Id, returnUrl = Model.ReturnUrl })"
+               data-confirm-action="@Url.Action("Cancel", "Booking", new { id = b.Id })"
+               data-confirm-title="Анулиране на @b.Code"
+               data-confirm-text="Бюро @b.Desk.Number за @Fmt.DateLong(b.Date) ще бъде освободено. Действието не може да бъде отменено."
+               data-confirm-button="Анулирай резервацията"
+               data-return-url="@Model.ReturnUrl">Анулирай</a>
+        }
+        else
+        {
+            <button type="button" class="btn btn-sm" disabled title="@modifyErr">Промени</button>
+        }
+    }
+</div>

@@ -1,0 +1,5 @@
+@model (Booking Booking, DateOnly Today)
+@{
+    var label = BookingRules.TimeCategoryLabel(Model.Booking, Model.Today);
+}
+<span class="badge @(label == "Днес" ? "badge-today" : "badge-time")">@label</span>

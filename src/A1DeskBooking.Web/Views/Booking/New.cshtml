@@ -1,0 +1,124 @@
+@model NewBookingVm
+@using System.Text.Json
+@{
+    ViewData["Title"] = Model.Editing is null ? "Нова резервация" : $"Промяна на {Model.Editing.Code}";
+    var json = JsonSerializer.Serialize(Model.Offices.Select(o => new
+    {
+        id = o.Id, name = o.Name, shortName = o.ShortName, hours = o.Hours,
+        floors = o.Floors.Select(f => new { id = f.Id, name = f.Name, zones = f.Zones.Select(z => new { id = z.Id, code = z.Code, name = z.Name }) })
+    }));
+    var office = Model.Offices.First(o => o.Id == Model.Office.Id);
+    var floorOpt = office.Floors.First(f => f.Id == Model.Floor.Id);
+    var fav = Model.User.FavoriteDesk;
+    var occ = Model.FloorOccupancy;
+}
+
+<partial name="_Stepper" model="(1, (BookingQuery?)Model.Q, (string?)null)" />
+<partial name="_EditBanner" model="Model.Editing" />
+
+<div class="with-side">
+    <section class="card">
+        <div class="card-body">
+            <h1 style="font-size:1.3rem">@(Model.Editing is null ? "Избор на параметри за резервация" : "Нови параметри на резервацията")</h1>
+            <p class="muted" style="margin:4px 0 20px">Моля, изберете дата, времеви диапазон, етаж и предпочитана зона в офиса.</p>
+
+            <form id="booking-params" asp-action="Map" method="get" novalidate>
+                @if (Model.Q.EditId is not null)
+                {
+                    <input type="hidden" name="editId" value="@Model.Q.EditId" />
+                }
+                <div class="form-row">
+                    <div class="field">
+                        <label for="Date">Дата на резервацията</label>
+                        <input type="date" id="Date" name="date" required value="@Fmt.Iso(Model.Q.Date!.Value)" min="@Fmt.Iso(Model.MinDate)" max="@Fmt.Iso(Model.MaxDate)" />
+                        <span class="help">Можете да резервирате до @BookingRules.MaxDaysAhead дни напред (до @Fmt.Date(Model.MaxDate)).</span>
+                        <span id="date-error" class="field-error" hidden></span>
+                    </div>
+                    <div class="field">
+                        <label for="time-range">Времеви диапазон</label>
+                        <select id="time-range" name="range" aria-describedby="range-help">
+                            <option value="full">Цял работен ден (@office.Hours)</option>
+                        </select>
+                        <span class="help" id="range-help">Стандартно работно време на офиса. Почасовите слотове не се поддържат в тази версия.</span>
+                    </div>
+                </div>
+
+                <div class="form-row-3">
+                    <div class="field">
+                        <label for="OfficeId">Офис</label>
+                        <select id="OfficeId" name="officeId">
+                            @foreach (var o in Model.Offices)
+                            {
+                                <option value="@o.Id" selected="@(o.Id == Model.Office.Id)">@o.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="FloorId">Етаж</label>
+                        <select id="FloorId" name="floorId">
+                            @foreach (var f in office.Floors)
+                            {
+                                <option value="@f.Id" selected="@(f.Id == Model.Floor.Id)">@f.Name – @office.ShortName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="ZoneId">Зона</label>
+                        <select id="ZoneId" name="zoneId">
+                            <option value="">Всички зони</option>
+                            @foreach (var z in floorOpt.Zones)
+                            {
+                                <option value="@z.Id" selected="@(z.Id == Model.Q.ZoneId)">Зона @z.Code – @z.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <hr class="section-sep" />
+                <div class="label" style="margin-bottom:10px">Допълнителни изисквания към работното място</div>
+                <div class="checks-inline">
+                    <label class="check"><input type="checkbox" name="monitor" value="true" checked="@Model.Q.Monitor" /> Външен монитор</label>
+                    <label class="check"><input type="checkbox" name="docking" value="true" checked="@Model.Q.Docking" /> Докинг станция (USB-C)</label>
+                    <label class="check"><input type="checkbox" name="adjustable" value="true" checked="@Model.Q.Adjustable" /> Регулируемо бюро (стоене/седене)</label>
+                </div>
+
+                <hr class="section-sep" />
+                <div class="page-actions" style="justify-content:space-between">
+                    <a id="clear-filters" class="btn" href="@Url.Action("New", Model.Q.ToRoute(deskId: null, clearFilters: true))">Изчисти филтрите</a>
+                    <button type="submit" class="btn btn-primary btn-lg">Търсене на бюра</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <aside class="stack">
+        <div class="card card-body">
+            <div class="eyebrow">Бърз съвет</div>
+            <h3 class="mt-8">Изберете правилното място</h3>
+            <p class="muted small mt-8">Зона „Тиха зона“ (3C) е подходяща за концентрирана работа, а зоните за развойна дейност и маркетинг – за екипна работа и срещи. Бюрата до прозорците са отбелязани в детайлите.</p>
+        </div>
+        <div class="card card-body">
+            <div class="eyebrow">Вашите предпочитания</div>
+            @if (fav is not null)
+            {
+                <h3 class="mt-8">Етаж @fav.Zone.Floor.Number, зона @fav.Zone.Code · бюро @fav.Number</h3>
+                <p class="muted small mt-8">@fav.Zone.Floor.Office.Name. Етажът и зоната се попълват автоматично от профила ви.</p>
+                <a class="btn btn-sm mt-8" href="@Url.Action("Map", new { date = Fmt.Iso(Model.Q.Date!.Value), officeId = fav.Zone.Floor.OfficeId, floorId = fav.Zone.FloorId, zoneId = fav.ZoneId, deskId = fav.Id, editId = Model.Q.EditId })">Избери любимото бюро</a>
+            }
+            else
+            {
+                <p class="muted small mt-8">Нямате зададени предпочитания. Задайте любим етаж, зона и бюро в <a asp-controller="Profile" asp-action="Index">профила</a>, за да се попълват автоматично.</p>
+            }
+        </div>
+        <div class="card card-body" id="occupancy-card">
+            <div class="eyebrow">Заетост на етажа за избраната дата</div>
+            <div class="kpi" style="padding:0">
+                <div class="value" data-occ="percent">@occ.Percent% заето</div>
+            </div>
+            <div class="progress"><span data-occ="bar" style="width:@occ.Percent%"></span></div>
+            <p class="muted small" data-occ="text">Свободни @occ.Free от @occ.Bookable места на @Model.Floor.Name за @Fmt.Date(Model.Q.Date!.Value).</p>
+        </div>
+    </aside>
+</div>
+
+<script type="application/json" id="offices-data">@Html.Raw(json)</script>

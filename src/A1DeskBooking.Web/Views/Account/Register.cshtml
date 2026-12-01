@@ -1,0 +1,50 @@
+@model RegisterVm
+@{ ViewData["Title"] = "Регистрация"; }
+<div class="auth-wrap">
+    <div class="card auth-card" style="max-width:520px">
+        <div class="card-body">
+            <h1>Заявка за регистрация</h1>
+            <p class="sub">Профилът ще бъде активен след одобрение от администратор.</p>
+            <form asp-action="Register" method="post" novalidate data-once>
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+                <div class="field">
+                    <label asp-for="FullName">Име и фамилия</label>
+                    <input asp-for="FullName" autocomplete="name" />
+                    <span asp-validation-for="FullName" class="field-error"></span>
+                </div>
+                <div class="form-row">
+                    <div class="field">
+                        <label asp-for="Email">Служебен имейл</label>
+                        <input asp-for="Email" type="email" autocomplete="email" />
+                        <span asp-validation-for="Email" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Phone">Телефон</label>
+                        <input asp-for="Phone" type="tel" autocomplete="tel" />
+                        <span asp-validation-for="Phone" class="field-error"></span>
+                    </div>
+                </div>
+                <div class="field">
+                    <label asp-for="Department">Отдел / екип</label>
+                    <input asp-for="Department" />
+                    <span asp-validation-for="Department" class="field-error"></span>
+                </div>
+                <div class="form-row">
+                    <div class="field">
+                        <label asp-for="Password">Парола</label>
+                        <input asp-for="Password" autocomplete="new-password" />
+                        <span asp-validation-for="Password" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="ConfirmPassword">Повторете паролата</label>
+                        <input asp-for="ConfirmPassword" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+                    </div>
+                </div>
+                <p class="help muted small" style="margin:-6px 0 16px">Поне 8 символа, с главна и малка буква и цифра.</p>
+                <button type="submit" class="btn btn-primary btn-block btn-lg">Изпрати заявка</button>
+            </form>
+            <p class="auth-foot"><a asp-action="Login">Обратно към вход</a></p>
+        </div>
+    </div>
+</div>

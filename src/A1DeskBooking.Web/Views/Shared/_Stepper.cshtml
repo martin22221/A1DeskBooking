@@ -1,0 +1,28 @@
+@model (int Step, BookingQuery? Q, string? Summary)
+@{
+    var steps = new[] { "Параметри", "Избор на бюро", "Детайли и потвърждение", "Успешна резервация" };
+    string? LinkFor(int i) => Model.Q is null || i >= Model.Step || Model.Step == 4 ? null
+        : i == 1 ? Url.Action("New", "Booking", Model.Q.ToRoute(deskId: null))
+        : i == 2 ? Url.Action("Map", "Booking", Model.Q.ToRoute())
+        : null;
+}
+<nav class="card stepper" aria-label="Стъпки на резервацията">
+    @for (var i = 1; i <= steps.Length; i++)
+    {
+        var state = i < Model.Step ? "done" : i == Model.Step ? "current" : "";
+        var link = LinkFor(i);
+        if (i > 1) { <span class="step-sep" aria-hidden="true"></span> }
+        if (link is not null)
+        {
+            <a class="step @state" href="@link"><span class="num">@(i < Model.Step ? "✓" : i.ToString())</span><span class="label-text">@steps[i - 1]</span></a>
+        }
+        else
+        {
+            <span class="step @state" aria-current="@(i == Model.Step ? "step" : null)"><span class="num">@(i < Model.Step ? "✓" : i.ToString())</span><span class="label-text">@steps[i - 1]</span></span>
+        }
+    }
+    @if (!string.IsNullOrEmpty(Model.Summary))
+    {
+        <span class="summary">@Model.Summary</span>
+    }
+</nav>

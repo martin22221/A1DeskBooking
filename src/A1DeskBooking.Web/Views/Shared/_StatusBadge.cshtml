@@ -1,0 +1,5 @@
+@model Booking
+@{
+    var cls = Model.Status switch { BookingStatus.Confirmed => "badge-confirmed", BookingStatus.CheckedIn => "badge-checkedin", _ => "badge-cancelled" };
+}
+<span class="badge @cls" title="@(Model.Status == BookingStatus.Cancelled ? BookingRules.CancelReasonLabel(Model.CancelReason) : "")">@BookingRules.StatusLabel(Model.Status)</span>

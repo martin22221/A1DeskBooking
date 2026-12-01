@@ -1,0 +1,34 @@
+@model ExportVm
+@{ ViewData["Title"] = "Експорт на справка"; }
+<div class="page-head">
+    <div>
+        <a class="small" asp-action="Index">← Админ панел</a>
+        <h1 class="mt-8">Експорт на справка (CSV)</h1>
+        <p>Резервации за избран период – отваря се директно в Excel (UTF-8, разделител „;“).</p>
+    </div>
+</div>
+<section class="card card-body" style="max-width:720px">
+    <form method="get" asp-action="Export" novalidate>
+        <div class="form-row">
+            <div class="field"><label for="from">От дата</label><input type="date" id="from" name="from" value="@Fmt.Iso(Model.From)" required /></div>
+            <div class="field"><label for="to">До дата</label><input type="date" id="to" name="to" value="@Fmt.Iso(Model.To)" required /></div>
+        </div>
+        <div class="field">
+            <label for="officeId">Офис</label>
+            <select id="officeId" name="officeId">
+                <option value="">Всички офиси</option>
+                @foreach (var o in Model.Offices)
+                {
+                    <option value="@o.Id" selected="@(o.Id == Model.OfficeId)">@o.Name</option>
+                }
+            </select>
+        </div>
+        <label class="check"><input type="checkbox" name="includeCancelled" value="true" checked="@Model.IncludeCancelled" /> Включи анулираните резервации (с причина)</label>
+        <input type="hidden" name="includeCancelled" value="false" />
+        <div class="page-actions mt-20">
+            <button class="btn" type="submit">Обнови прегледа</button>
+            <button class="btn btn-primary" type="submit" formaction="@Url.Action("ExportCsv")">Изтегли CSV</button>
+        </div>
+        <p class="muted small mt-8">За периода @Fmt.Date(Model.From) – @Fmt.Date(Model.To) има <strong>@Model.PreviewCount</strong> реда. „Изтегли CSV“ използва текущите стойности в полетата.</p>
+    </form>
+</section>

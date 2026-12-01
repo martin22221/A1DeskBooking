@@ -1,0 +1,29 @@
+@model ZoneForm
+@{ ViewData["Title"] = Model.Id == 0 ? "Нова зона" : $"Зона {Model.Code}"; }
+<div class="page-head">
+    <div>
+        <a class="small" asp-action="Index" asp-route-zoneId="@(Model.Id == 0 ? null : Model.Id)">← Настройки на офиса</a>
+        <h1 class="mt-8">@(Model.Id == 0 ? "Нова зона" : "Редакция на зона")</h1>
+        <p>@ViewBag.FloorTitle</p>
+    </div>
+</div>
+<section class="card card-body" style="max-width:760px">
+    <form asp-action="EditZone" method="post" novalidate>
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="FloorId" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+        <div class="form-row">
+            <div class="field"><label asp-for="Code">Код (напр. 3D)</label><input asp-for="Code" /><span asp-validation-for="Code" class="field-error"></span></div>
+            <div class="field"><label asp-for="Name">Име</label><input asp-for="Name" /><span asp-validation-for="Name" class="field-error"></span></div>
+        </div>
+        <div class="field"><label asp-for="Description">Описание</label><textarea asp-for="Description"></textarea></div>
+        <div class="form-row">
+            <div class="field"><label asp-for="GridRows">Редове в схемата</label><input asp-for="GridRows" type="number" min="1" max="12" /><span asp-validation-for="GridRows" class="field-error"></span></div>
+            <div class="field"><label asp-for="GridColumns">Колони в схемата</label><input asp-for="GridColumns" type="number" min="1" max="12" /><span asp-validation-for="GridColumns" class="field-error"></span></div>
+        </div>
+        <div class="page-actions mt-8">
+            <button class="btn btn-primary" type="submit">Запази</button>
+            <a class="btn" asp-action="Index">Откажи</a>
+        </div>
+    </form>
+</section>

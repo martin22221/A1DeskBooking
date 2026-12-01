@@ -1,0 +1,173 @@
+@model MapVm
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Избор на бюро";
+    var date = Model.Q.Date!.Value;
+    var summary = $"{Fmt.Date(date)} · {Fmt.Range(Model.Office.WorkdayStart, Model.Office.WorkdayEnd)} | {Model.Office.ShortName}, {Model.Floor.Name}";
+    string Equip(Desk d) => string.Join(", ", new[] { d.HasMonitor ? "монитор" : null, d.HasDockingUsbC ? "USB-C докинг" : null, d.IsAdjustable ? "регулируемо бюро" : null, d.NearWindow ? "до прозореца" : null }.Where(x => x is not null)) is { Length: > 0 } s ? s : "базово оборудване";
+    string StateClass(DeskState s) => s.ToString().ToLowerInvariant();
+    var sel = Model.Selected;
+}
+
+<partial name="_Stepper" model="(2, (BookingQuery?)Model.Q, (string?)summary)" />
+<partial name="_EditBanner" model="Model.Editing" />
+
+<div class="with-left" id="desk-picker" data-view="@Model.Q.View">
+    <aside class="stack">
+        <div class="card card-body">
+            <h2 class="eyebrow">Легенда</h2>
+            <ul class="legend mt-8">
+                <li><span class="swatch free"></span> Свободно бюро</li>
+                <li><span class="swatch occupied"></span> Заето бюро</li>
+                <li><span class="swatch selected"></span> Избрано от вас</li>
+                <li><span class="swatch unavailable"></span> Недостъпно (ремонт и др.)</li>
+                @if (Model.Q.HasFilters)
+                {
+                    <li><span class="swatch filtered"></span> Не отговаря на филтрите</li>
+                }
+            </ul>
+        </div>
+
+        <div class="card card-body">
+            <h2 class="eyebrow">Зона в офиса</h2>
+            <div class="zone-list mt-8">
+                @foreach (var z in Model.Zones)
+                {
+                    <a class="@(z.Zone.Id == Model.Zone.Id ? "active" : "")" href="@Url.Action("Map", Model.Q.ToRoute(deskId: null, zoneId: z.Zone.Id))" aria-current="@(z.Zone.Id == Model.Zone.Id ? "true" : null)">
+                        <span>Зона @z.Zone.Code – @z.Zone.Name</span>
+                        <span class="count">@z.Free своб.</span>
+                    </a>
+                }
+            </div>
+            <a class="btn btn-sm btn-block mt-16" href="@Url.Action("New", Model.Q.ToRoute(deskId: null))">Промени параметрите</a>
+        </div>
+
+        <div class="card card-body selected-panel" id="selected-panel" aria-live="polite">
+            <h2 class="eyebrow">Избрано бюро</h2>
+            <p class="muted small mt-8" data-sel="empty" hidden="@(sel is not null)">Изберете свободно (зелено) бюро от схемата или от списъка.</p>
+            <div data-sel="body" hidden="@(sel is null)">
+                <div class="desk-title mt-8" data-sel="title">@(sel is null ? "" : $"Бюро {sel.Desk.Number}")</div>
+                <p class="small" data-sel="zone">@(sel is null ? "" : $"Зона {Model.Zone.Code} ({Model.Zone.Name}) · {sel.Desk.Title}")</p>
+                <p class="small muted" data-sel="equip">@(sel is null ? "" : Equip(sel.Desk))</p>
+            </div>
+            <a id="continue-link" class="btn btn-primary btn-block mt-16 @(sel is null ? "disabled" : "")" aria-disabled="@(sel is null ? "true" : null)"
+               href="@(sel is null ? "#" : Url.Action("Details", Model.Q.ToRoute(deskId: sel.Desk.Id)))">@(sel is null ? "Изберете бюро" : $"Продължи с Бюро {sel.Desk.Number}")</a>
+        </div>
+    </aside>
+
+    <section class="card card-body">
+        <div class="map-head">
+            <div>
+                <h1 style="font-size:1.15rem">Интерактивна схема: @Model.Floor.Name, зона @Model.Zone.Code</h1>
+                <p class="muted small">Кликнете върху свободно бюро, за да го изберете. Свободни в зоната: <strong>@Model.FreeInZone</strong> от @Model.Cells.Count.</p>
+            </div>
+            <div class="view-toggle" role="group" aria-label="Изглед">
+                <button type="button" data-view="map" aria-pressed="true">Карта</button>
+                <button type="button" data-view="list" aria-pressed="false">Списък</button>
+            </div>
+        </div>
+        <p id="sr-status" class="sr-only" aria-live="polite"></p>
+
+        @if (Model.FreeInZone == 0)
+        {
+            <div class="alert alert-warning mt-16" role="status">
+                <div>
+                    <strong>Няма свободни бюра в зона @Model.Zone.Code за @Fmt.Date(date)@(Model.Q.HasFilters ? ", отговарящи на избраните филтри" : "").</strong>
+                    @if (Model.FreeOnFloor > 0)
+                    {
+                        <div class="mt-8">Свободни места има в:
+                            @foreach (var z in Model.Zones.Where(z => z.Free > 0))
+                            {
+                                <a href="@Url.Action("Map", Model.Q.ToRoute(deskId: null, zoneId: z.Zone.Id))">зона @z.Zone.Code (@z.Free)</a><text> </text>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mt-8">На целия етаж няма свободни бюра за тази дата. <a href="@Url.Action("New", Model.Q.ToRoute(deskId: null))">Изберете друга дата или етаж</a>.</div>
+                    }
+                    @if (Model.Q.HasFilters)
+                    {
+                        <div class="mt-8"><a href="@Url.Action("Map", Model.Q.ToRoute(deskId: null, clearFilters: true))">Покажи всички бюра (без филтри)</a></div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div id="view-map">
+            <div class="floorplan-scroll">
+                <div class="floorplan" style="grid-template-columns: repeat(@Model.Zone.GridColumns, minmax(84px, 1fr));" aria-label="Схема на зона @Model.Zone.Code">
+                    <span class="window-wall" aria-hidden="true"></span>
+                    <span class="window-label" aria-hidden="true">прозорци</span>
+                    @foreach (var f in Model.Zone.Features)
+                    {
+                        var cls = f.Type switch { MapFeatureType.ConferenceRoom => "conference", MapFeatureType.Column => "column", MapFeatureType.Kitchen => "kitchen", MapFeatureType.Printer => "printer", _ => "storage" };
+                        <div class="feature @cls" style="grid-row:@f.Row / span @f.RowSpan; grid-column:@f.Col / span @f.ColSpan" aria-label="@f.Label (не се резервира)">@f.Label</div>
+                    }
+                    @foreach (var c in Model.Cells)
+                    {
+                        var d = c.Desk;
+                        var label = $"Бюро {d.Number}, {c.StateLabel.ToLower()}, {Equip(d)}";
+                        if (c.Selectable)
+                        {
+                            <a class="desk @StateClass(c.State)" style="grid-row:@d.Row; grid-column:@d.Col" data-desk-id="@d.Id"
+                               href="@Url.Action("Map", Model.Q.ToRoute(deskId: d.Id))" aria-label="@label" aria-pressed="@(c.State == DeskState.Selected ? "true" : "false")" title="@label">
+                                @d.Number<small>@c.StateLabel</small>
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="desk @StateClass(c.State)" style="grid-row:@d.Row; grid-column:@d.Col" aria-label="@label" title="@(c.State == DeskState.Unavailable ? $"{label}: {d.UnavailableReason}" : label)" aria-disabled="true">
+                                @d.Number<small>@c.StateLabel</small>
+                            </div>
+                        }
+                    }
+                    <span class="entrance" aria-hidden="true"></span>
+                    <span class="entrance-label" aria-hidden="true">вход</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-list" hidden>
+            <div class="table-wrap mt-16 desk-list">
+                <table class="table table-stack">
+                    <thead><tr><th>Бюро</th><th>Състояние</th><th>Оборудване</th><th class="right">Действие</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in Model.Cells.OrderBy(c => c.Selectable ? 0 : 1).ThenBy(c => c.Desk.Number))
+                    {
+                        var d = c.Desk;
+                        <tr data-desk-id="@d.Id" class="@(c.State == DeskState.Selected ? "row-selected" : "")">
+                            <td data-label="Бюро"><span class="desk-no">Бюро @d.Number</span><div class="muted xs">@d.Title</div></td>
+                            <td data-label="Състояние"><span class="legend" style="display:inline-flex;align-items:center;gap:6px"><span class="swatch @StateClass(c.State)"></span>@c.StateLabel</span></td>
+                            <td data-label="Оборудване" class="small">@Equip(d)</td>
+                            <td class="right">
+                                @if (c.Selectable)
+                                {
+                                    <a class="btn btn-sm" data-select-desk data-desk-id="@d.Id" href="@Url.Action("Map", Model.Q.ToRoute(deskId: d.Id))">Избери</a>
+                                }
+                                else
+                                {
+                                    <span class="muted xs">@(c.State == DeskState.Unavailable ? d.UnavailableReason : c.State == DeskState.Filtered ? "Не отговаря на филтрите" : "Заето за датата")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+@foreach (var c in Model.Cells.Where(c => c.Selectable))
+{
+    var info = JsonSerializer.Serialize(new
+    {
+        number = c.Desk.Number,
+        zone = $"Зона {Model.Zone.Code} ({Model.Zone.Name}) · {c.Desk.Title}",
+        equipment = Equip(c.Desk),
+        detailsUrl = Url.Action("Details", Model.Q.ToRoute(deskId: c.Desk.Id)),
+        mapUrl = Url.Action("Map", Model.Q.ToRoute(deskId: c.Desk.Id))
+    });
+    <script type="application/json" id="desk-info-@c.Desk.Id">@Html.Raw(info)</script>
+}

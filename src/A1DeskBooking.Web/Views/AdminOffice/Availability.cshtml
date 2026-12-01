@@ -1,0 +1,61 @@
+@model DeskAvailabilityVm
+@{
+    ViewData["Title"] = $"Бюро {Model.Desk.Number} – недостъпно";
+    var d = Model.Desk;
+    var toCancel = Model.AffectedBookings.Where(b => b.Status == BookingStatus.Confirmed).ToList();
+    var checkedIn = Model.AffectedBookings.Where(b => b.Status == BookingStatus.CheckedIn).ToList();
+}
+<div class="page-head">
+    <div>
+        <a class="small" asp-action="Index" asp-route-zoneId="@d.ZoneId">← Настройки на офиса</a>
+        <h1 class="mt-8">Маркиране на бюро @d.Number като недостъпно</h1>
+        <p>@d.Zone.Floor.Office.Name · @d.Zone.Floor.Name · зона @d.Zone.Code</p>
+    </div>
+</div>
+<section class="card card-body" style="max-width:820px">
+    @if (!d.IsAvailable)
+    {
+        <div class="alert alert-info">Бюрото вече е недостъпно: @d.UnavailableReason</div>
+    }
+    @if (toCancel.Count > 0)
+    {
+        <div class="alert alert-warning">
+            <div><strong>Бюрото има @toCancel.Count предстоящи потвърдени резервации.</strong> Те ще бъдат анулирани с причина „Бюрото е обявено за недостъпно“ и ще останат в историята. Уведомете засегнатите служители.</div>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>№</th><th>Служител</th><th>Дата</th><th>Статус</th></tr></thead>
+                <tbody>
+                @foreach (var b in toCancel)
+                {
+                    <tr><td>@b.Code</td><td>@b.User.FullName <span class="muted small">@b.User.Email</span></td><td>@Fmt.DateLong(b.Date)</td><td><partial name="_StatusBadge" model="b" /></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success">Няма предстоящи потвърдени резервации за това бюро – промяната няма да засегне служители.</div>
+    }
+    @if (checkedIn.Count > 0)
+    {
+        <div class="alert alert-info">Днешната резервация с потвърдено присъствие (@string.Join(", ", checkedIn.Select(b => b.Code))) ще бъде запазена.</div>
+    }
+
+    <form asp-action="MarkUnavailable" asp-route-id="@d.Id" method="post" class="mt-16" data-once>
+        <input type="hidden" name="expectedAffected" value="@toCancel.Count" />
+        <div class="field">
+            <label for="reason">Причина</label>
+            <input id="reason" name="reason" maxlength="200" value="@Model.Reason" placeholder="Напр. ремонт на захранването" required />
+        </div>
+        @if (toCancel.Count > 0)
+        {
+            <label class="check"><input type="checkbox" name="confirmCancel" value="true" required /> Потвърждавам анулирането на @toCancel.Count резервации</label>
+        }
+        <div class="page-actions mt-20">
+            <button class="btn btn-primary" type="submit">Маркирай като недостъпно</button>
+            <a class="btn" asp-action="Index" asp-route-zoneId="@d.ZoneId">Откажи</a>
+        </div>
+    </form>
+</section>

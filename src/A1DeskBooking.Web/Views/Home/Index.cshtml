@@ -1,0 +1,161 @@
+@model DashboardVm
+@inject IConfiguration Config
+@{
+    ViewData["Title"] = "Табло";
+    var firstName = Model.User.FullName.Split(' ')[0];
+    var tb = Model.TodayBooking;
+}
+
+<section class="card welcome">
+    <div>
+        <h1>Добре дошли, @firstName!</h1>
+        <p>Тук можете да прегледате предстоящите си резервации или да запазите ново работно място в офиса.</p>
+    </div>
+    <a class="btn btn-primary btn-lg" asp-controller="Booking" asp-action="New">+ Нова резервация</a>
+</section>
+
+@if (tb is not null)
+{
+    var cls = tb.Status == BookingStatus.CheckedIn ? "done" : tb.Status == BookingStatus.Cancelled ? "late" : "";
+    <section class="card checkin-banner @cls mt-16" aria-live="polite">
+        <div>
+            <div class="eyebrow">Днешна резервация · @tb.Code</div>
+            @if (tb.Status == BookingStatus.CheckedIn)
+            {
+                <strong>Чекирани сте за бюро @tb.Desk.Number</strong>
+                <p class="muted small">Присъствието е потвърдено в @SofiaTime.ToLocal(tb.CheckedInAtUtc!.Value).ToString("HH:mm") ч. · @tb.Desk.Zone.Floor.Office.ShortName, етаж @tb.Desk.Zone.Floor.Number, зона @tb.Desk.Zone.Code</p>
+            }
+            else if (tb.Status == BookingStatus.Cancelled)
+            {
+                <strong>Резервацията за днес е анулирана</strong>
+                <p class="muted small">@BookingRules.CancelReasonLabel(tb.CancelReason). Бюро @tb.Desk.Number е освободено.</p>
+            }
+            else
+            {
+                <strong>Бюро @tb.Desk.Number · @tb.Desk.Zone.Floor.Office.ShortName, етаж @tb.Desk.Zone.Floor.Number, зона @tb.Desk.Zone.Code</strong>
+                <p class="muted small">Потвърдете присъствието си между @Fmt.Time(BookingRules.CheckInOpens) и @Fmt.Time(BookingRules.CheckInCloses) ч. Без чекиране резервацията се анулира автоматично в @Fmt.Time(BookingRules.CheckInCloses) ч.</p>
+            }
+        </div>
+        @if (tb.Status == BookingStatus.Confirmed)
+        {
+            var err = BookingRules.CanCheckIn(tb, Model.Now);
+            if (err is null)
+            {
+                <form asp-controller="Booking" asp-action="CheckIn" asp-route-id="@tb.Id" method="post" data-once>
+                    <input type="hidden" name="returnUrl" value="/" />
+                    <button class="btn btn-success btn-lg" type="submit">Чекирай се</button>
+                </form>
+            }
+            else
+            {
+                <div style="text-align:right">
+                    <button class="btn btn-lg" type="button" disabled>Чекирай се</button>
+                    <div class="muted xs mt-8">@err</div>
+                </div>
+            }
+        }
+    </section>
+}
+
+<section class="grid grid-3 mt-16" aria-label="Обобщение">
+    <div class="card kpi">
+        <div class="eyebrow">Активни резервации</div>
+        <div class="value">@Model.ActiveCount @(Model.ActiveCount == 1 ? "резервация" : "резервации")</div>
+        <div class="hint">
+            @if (Model.NextBooking is { } n)
+            {
+                <text>Следваща: @Fmt.Relative(n.Date, Model.Today), @Fmt.Time(n.StartTime) ч. · бюро @n.Desk.Number</text>
+            }
+            else
+            {
+                <text>Нямате предстоящи резервации.</text>
+            }
+        </div>
+    </div>
+    <div class="card kpi">
+        <div class="eyebrow">Любимо бюро</div>
+        @if (Model.FavoriteDesk is { } fav)
+        {
+            <div class="value">Бюро @fav.Desk.Number</div>
+            <div class="hint">Етаж @fav.Desk.Zone.Floor.Number, зона @fav.Desk.Zone.Code (@fav.Desk.Zone.Floor.Office.ShortName) · резервирано @fav.TimesThisMonth @(fav.TimesThisMonth == 1 ? "път" : "пъти") този месец</div>
+        }
+        else
+        {
+            <div class="value">—</div>
+            <div class="hint">Задайте любимо бюро в <a asp-controller="Profile" asp-action="Index">профила</a>.</div>
+        }
+    </div>
+    <div class="card kpi">
+        <div class="eyebrow">Заетост на офиса днес</div>
+        <div class="value">@Model.OfficeToday.Percent%</div>
+        <div class="progress" role="progressbar" aria-valuenow="@Model.OfficeToday.Percent" aria-valuemin="0" aria-valuemax="100" aria-label="Заетост"><span style="width:@Model.OfficeToday.Percent%"></span></div>
+        <div class="hint">@Model.OfficeToday.Free свободни от @Model.OfficeToday.Bookable места · @Model.Office?.ShortName</div>
+    </div>
+</section>
+
+<section class="card mt-16">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Вашите предстоящи резервации</h2>
+            @if (Model.UpcomingTotal > 0)
+            {
+                <span class="muted small">Показани са следващите @Model.Upcoming.Count от общо @Model.UpcomingTotal активни резервации</span>
+            }
+        </div>
+        <a class="btn btn-sm" asp-controller="MyBookings" asp-action="Index">Всички резервации</a>
+    </div>
+    @if (Model.Upcoming.Count == 0)
+    {
+        <div class="empty">
+            <div class="icon" aria-hidden="true">▢</div>
+            <h3>Нямате предстоящи резервации</h3>
+            <p>Изберете дата и свободно бюро – отнема по-малко от минута.</p>
+            <a class="btn btn-primary" asp-controller="Booking" asp-action="New">Нова резервация</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table table-stack">
+                <thead>
+                    <tr><th>Дата</th><th>Часови диапазон</th><th>Локация / етаж</th><th>Бюро</th><th>Статус</th><th class="right">Действия</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var b in Model.Upcoming)
+                {
+                    <tr>
+                        <td data-label="Дата"><span class="nowrap">@Fmt.Date(b.Date)</span> <span class="muted small">@Fmt.DayName(b.Date)</span></td>
+                        <td data-label="Час" class="nowrap">@Fmt.Range(b.StartTime, b.EndTime)</td>
+                        <td data-label="Локация">@b.Desk.Zone.Floor.Office.ShortName / Етаж @b.Desk.Zone.Floor.Number, зона @b.Desk.Zone.Code</td>
+                        <td data-label="Бюро"><span class="desk-no">Бюро @b.Desk.Number</span></td>
+                        <td data-label="Статус"><partial name="_StatusBadge" model="b" /> <partial name="_TimeBadge" model="(b, Model.Today)" /></td>
+                        <td class="right"><partial name="_BookingActions" model='(b, Model.Now, "/")' /></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="grid grid-2 mt-16">
+    <div class="card card-body">
+        <h2 class="card-title">Правила за резервация</h2>
+        <ul class="info-list mt-8">
+            <li>Резервации се правят до <strong>@BookingRules.MaxDaysAhead календарни дни</strong> напред, за целия работен ден на офиса.</li>
+            <li>Една активна резервация на служител за дата; едно бюро – един служител на ден.</li>
+            <li>Промяна и анулиране – най-късно <strong>@BookingRules.ChangeDeadline.TotalHours.ToString("0") часа</strong> преди началото.</li>
+            <li>Чекиране между <strong>@Fmt.Time(BookingRules.CheckInOpens) и @Fmt.Time(BookingRules.CheckInCloses) ч.</strong> В @Fmt.Time(BookingRules.CheckInCloses) ч. непотвърдените резервации се анулират автоматично.</li>
+            <li>След @Fmt.Time(BookingRules.CheckInCloses) ч. не се приемат нови резервации за текущия ден.</li>
+        </ul>
+    </div>
+    <div class="card card-body">
+        <h2 class="card-title">Поддръжка и помощ</h2>
+        <p class="mt-8" style="color:#3d444d">При проблеми с техниката на бюрото или въпроси за системата се обърнете към IT отдела:</p>
+        <dl class="kv mt-8">
+            <dt>Вътрешен телефон</dt><dd>@Config["Support:Phone"]</dd>
+            <dt>Имейл</dt><dd><a href="mailto:@Config["Support:Email"]">@Config["Support:Email"]</a></dd>
+            <dt>Работно време</dt><dd>@Config["Support:Hours"]</dd>
+        </dl>
+    </div>
+</section>

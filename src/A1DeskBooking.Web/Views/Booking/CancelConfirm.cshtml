@@ -1,0 +1,24 @@
+@model BookingViewVm
+@{
+    var b = Model.Booking;
+    ViewData["Title"] = $"Анулиране на {b.Code}";
+}
+<section class="card" style="max-width:560px;margin:10px auto">
+    <div class="card-body">
+        <h1 style="font-size:1.3rem">Анулиране на резервация @b.Code</h1>
+        @if (Model.ModifyBlockedReason is not null)
+        {
+            <div class="alert alert-error mt-16">@Model.ModifyBlockedReason</div>
+            <a class="btn" asp-action="View" asp-route-id="@b.Id">Назад</a>
+        }
+        else
+        {
+            <p class="muted mt-8">Бюро <strong>@b.Desk.Number</strong> (@b.Desk.Zone.Floor.Office.ShortName, етаж @b.Desk.Zone.Floor.Number, зона @b.Desk.Zone.Code) за <strong>@Fmt.DateLong(b.Date)</strong> ще бъде освободено. Действието не може да бъде отменено.</p>
+            <form asp-action="Cancel" asp-route-id="@b.Id" method="post" class="actions mt-20" data-once>
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <a class="btn" asp-action="View" asp-route-id="@b.Id">Откажи</a>
+                <button class="btn btn-primary" type="submit">Анулирай резервацията</button>
+            </form>
+        }
+    </div>
+</section>

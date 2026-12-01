@@ -1,0 +1,8 @@
+@model Booking?
+@if (Model is not null)
+{
+    <div class="alert alert-info edit-banner">
+        <div>Променяте резервация <strong>@Model.Code</strong> (бюро @Model.Desk.Number, @Fmt.Date(Model.Date)). Старата резервация остава валидна, докато не потвърдите промяната.
+            <a asp-controller="Booking" asp-action="View" asp-route-id="@Model.Id">Откажи промяната</a></div>
+    </div>
+}

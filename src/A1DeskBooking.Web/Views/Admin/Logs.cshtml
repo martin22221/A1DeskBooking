@@ -1,0 +1,61 @@
+@model LogsVm
+@{
+    ViewData["Title"] = "Системни логове";
+    object RouteFor(int p) => new { category = Model.Category, q = Model.Search, page = p };
+    string CatLabel(AuditCategory c) => c switch { AuditCategory.Auth => "Вход/изход", AuditCategory.Booking => "Резервации", AuditCategory.Admin => "Администрация", AuditCategory.System => "Система", _ => "Профил" };
+}
+<div class="page-head">
+    <div>
+        <a class="small" asp-action="Index">← Админ панел</a>
+        <h1 class="mt-8">Системни събития и одитна следа</h1>
+        <p>Всички действия на служители, администратори и автоматичните процеси. Записите не могат да се редактират.</p>
+    </div>
+</div>
+<section class="card">
+    <form method="get" class="card-header toolbar" role="search">
+        <div class="field">
+            <label for="category">Категория</label>
+            <select id="category" name="category">
+                <option value="">Всички</option>
+                @foreach (var c in Enum.GetValues<AuditCategory>())
+                {
+                    <option value="@c" selected="@(Model.Category == c)">@CatLabel(c)</option>
+                }
+            </select>
+        </div>
+        <div class="field grow">
+            <label for="q">Търсене</label>
+            <input type="search" id="q" name="q" value="@Model.Search" placeholder="Действие, детайли или потребител…" />
+        </div>
+        <button class="btn" type="submit">Филтрирай</button>
+    </form>
+    <div class="table-wrap">
+        <table class="table table-wide">
+            <thead><tr><th>Време</th><th>Категория</th><th>Действие</th><th>Детайли</th><th>Извършител</th></tr></thead>
+            <tbody>
+            @foreach (var e in Model.Items)
+            {
+                <tr>
+                    <td class="nowrap">@SofiaTime.ToLocal(e.TimestampUtc).ToString("dd.MM.yyyy HH:mm:ss")</td>
+                    <td><span class="badge @(e.Level == AuditLevel.Warning ? "badge-cancelled" : e.Category == AuditCategory.System ? "badge-confirmed" : "badge-time")">@CatLabel(e.Category)</span></td>
+                    <td class="strong">@e.Action</td>
+                    <td class="small">@e.Details</td>
+                    <td class="nowrap">@e.ActorName</td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="5" class="empty">Няма записи по зададените критерии.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="pager">
+        <span class="muted small">Общо @Model.Total записа · страница @Model.Page от @Model.Pages</span>
+        <nav class="pages" aria-label="Страници">
+            @if (Model.Page > 1) { <a href="@Url.Action("Logs", RouteFor(Model.Page - 1))">Предишна</a> } else { <span class="off">Предишна</span> }
+            <span class="current">@Model.Page</span>
+            @if (Model.Page < Model.Pages) { <a href="@Url.Action("Logs", RouteFor(Model.Page + 1))">Следваща</a> } else { <span class="off">Следваща</span> }
+        </nav>
+    </div>
+</section>

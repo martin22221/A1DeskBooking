@@ -1,0 +1,103 @@
+@model BookingViewVm
+@{
+    var b = Model.Booking;
+    ViewData["Title"] = $"Резервация {b.Code}";
+    var today = DateOnly.FromDateTime(Model.Now);
+    var returnUrl = Url.Action("View", new { id = b.Id })!;
+}
+
+<div class="page-head">
+    <div>
+        <a class="small" asp-controller="MyBookings" asp-action="Index">← Моите резервации</a>
+        <h1 class="mt-8">Резервация @b.Code</h1>
+        <p><partial name="_StatusBadge" model="b" /> <partial name="_TimeBadge" model="(b, today)" /></p>
+    </div>
+    <div class="page-actions">
+        @if (b.Status != BookingStatus.Cancelled)
+        {
+            <a class="btn" asp-action="Ics" asp-route-id="@b.Id">Добави в календар</a>
+        }
+    </div>
+</div>
+
+<div class="with-side">
+    <section class="card card-body">
+        <div class="desk-hero mt-0"><partial name="_DeskIllustration" model="b.Desk" /></div>
+        <div class="grid grid-2">
+            <dl class="kv">
+                <dt>Офис</dt><dd>@b.Desk.Zone.Floor.Office.Name</dd>
+                <dt>Адрес</dt><dd>@b.Desk.Zone.Floor.Office.Address</dd>
+                <dt>Етаж / зона</dt><dd>@b.Desk.Zone.Floor.Name, зона @b.Desk.Zone.Code – @b.Desk.Zone.Name</dd>
+                <dt>Бюро</dt><dd class="text-red">№ @b.Desk.Number (@b.Desk.Title)</dd>
+            </dl>
+            <dl class="kv">
+                <dt>Дата</dt><dd>@Fmt.DateLong(b.Date)</dd>
+                <dt>Време</dt><dd>Цял ден (@Fmt.Range(b.StartTime, b.EndTime))</dd>
+                <dt>Статус</dt><dd>@BookingRules.StatusLabel(b.Status)</dd>
+                <dt>Бележка</dt><dd>@(string.IsNullOrEmpty(b.Note) ? "—" : b.Note)</dd>
+            </dl>
+        </div>
+        <hr class="section-sep" />
+        <h2 class="card-title">История</h2>
+        <ul class="timeline mt-8">
+            <li><span class="dot"></span><span>Създадена на @SofiaTime.ToLocal(b.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm") ч.</span></li>
+            @if (b.UpdatedAtUtc is not null)
+            {
+                <li><span class="dot blue"></span><span>Променена на @SofiaTime.ToLocal(b.UpdatedAtUtc.Value).ToString("dd.MM.yyyy HH:mm") ч.</span></li>
+            }
+            @if (b.CheckedInAtUtc is not null)
+            {
+                <li><span class="dot green"></span><span>Чекиране в @SofiaTime.ToLocal(b.CheckedInAtUtc.Value).ToString("dd.MM.yyyy HH:mm") ч.</span></li>
+            }
+            @if (b.CancelledAtUtc is not null)
+            {
+                <li><span class="dot red"></span><span>Анулирана на @SofiaTime.ToLocal(b.CancelledAtUtc.Value).ToString("dd.MM.yyyy HH:mm") ч. – @BookingRules.CancelReasonLabel(b.CancelReason)</span></li>
+            }
+        </ul>
+    </section>
+
+    <aside class="stack">
+        <section class="card card-body">
+            <h2 class="card-title">Действия</h2>
+            @if (b.Status == BookingStatus.Confirmed && b.Date == today)
+            {
+                <div class="mt-16">
+                    @if (Model.CheckInBlockedReason is null)
+                    {
+                        <form asp-action="CheckIn" asp-route-id="@b.Id" method="post" data-once>
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button class="btn btn-success btn-block btn-lg" type="submit">Чекирай се</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <button class="btn btn-block btn-lg" disabled>Чекирай се</button>
+                        <p class="muted xs mt-8">@Model.CheckInBlockedReason</p>
+                    }
+                </div>
+            }
+            @if (b.Status == BookingStatus.Confirmed)
+            {
+                if (Model.ModifyBlockedReason is null)
+                {
+                    <a class="btn btn-block mt-16" asp-action="Edit" asp-route-id="@b.Id">Промени дата или бюро</a>
+                    <a class="btn btn-block btn-danger-outline mt-8"
+                       href="@Url.Action("CancelConfirm", new { id = b.Id, returnUrl = Url.Action("Index", "MyBookings") })"
+                       data-confirm-action="@Url.Action("Cancel", new { id = b.Id })"
+                       data-confirm-title="Анулиране на @b.Code"
+                       data-confirm-text="Бюро @b.Desk.Number за @Fmt.DateLong(b.Date) ще бъде освободено. Действието не може да бъде отменено."
+                       data-confirm-button="Анулирай резервацията"
+                       data-return-url="@Url.Action("Index", "MyBookings")">Анулирай резервацията</a>
+                }
+                else
+                {
+                    <p class="alert alert-info mt-16 small">@Model.ModifyBlockedReason</p>
+                }
+            }
+            else
+            {
+                <p class="muted small mt-8">@(b.Status == BookingStatus.CheckedIn ? "Присъствието е потвърдено. Резервацията не може да бъде променяна." : "Резервацията е анулирана и се пази само като история.")</p>
+            }
+        </section>
+    </aside>
+</div>

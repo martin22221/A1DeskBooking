@@ -1,0 +1,222 @@
+@model AdminDashboardVm
+@inject SofiaTime Time
+@{
+    ViewData["Title"] = "Админ панел";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    object RouteFor(int p) => new { q = Model.Search, status = Model.StatusFilter, role = Model.RoleFilter, page = p, floorId = Model.Floor.Id };
+    var bookable = Model.TotalDesks - Model.UnavailableDesks;
+    var pct = bookable == 0 ? 0 : (int)Math.Round(100.0 * Model.OccupiedToday / bookable);
+    var floorTotal = Model.Zones.Sum(z => z.Total);
+    string StatusBadge(UserStatus s) => s switch { UserStatus.Active => "badge-active", UserStatus.Pending => "badge-pending", UserStatus.Blocked => "badge-blocked", _ => "badge-cancelled" };
+    string StatusText(UserStatus s) => s switch { UserStatus.Active => "Активен", UserStatus.Pending => "Очаква одобрение", UserStatus.Blocked => "Блокиран", _ => "Отхвърлен" };
+}
+
+<div class="page-head">
+    <div>
+        <h1>Административен панел</h1>
+        <p>Преглед на статистика, заетост на офиса и управление на потребителите · @Fmt.DateLong(Model.Today)</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn" asp-action="Logs">Системни логове</a>
+        <a class="btn" asp-action="Export">Експорт на справка</a>
+        <a class="btn btn-primary" asp-controller="AdminOffice" asp-action="Index">Настройки на офиса</a>
+    </div>
+</div>
+
+<section class="grid grid-4">
+    <div class="card kpi">
+        <div class="eyebrow">Общо бюра</div>
+        <div class="value">@Model.TotalDesks</div>
+        <div class="hint">Всички етажи и сгради · @Model.UnavailableDesks недостъпни</div>
+    </div>
+    <div class="card kpi">
+        <div class="eyebrow">Заети днес</div>
+        <div class="value red">@Model.OccupiedToday</div>
+        <div class="hint">@pct% заетост · @Model.CheckedInToday чекирани</div>
+    </div>
+    <div class="card kpi">
+        <div class="eyebrow">Активни потребители</div>
+        <div class="value">@Model.ActiveUsers</div>
+        <div class="hint">С достъп до системата</div>
+    </div>
+    <div class="card kpi">
+        <div class="eyebrow">Чакащи одобрение</div>
+        <div class="value amber">@Model.PendingUsers</div>
+        <div class="hint"><a asp-action="Index" asp-route-status="pending" asp-fragment="users">Потребителски заявки →</a></div>
+    </div>
+</section>
+
+<div class="with-side mt-16">
+    <section class="card">
+        <div class="card-header">
+            <h2 class="card-title">Заетост по зони и етажи днес</h2>
+            <form method="get" class="toolbar" style="gap:8px">
+                <label class="sr-only" for="floorId">Етаж</label>
+                <select id="floorId" name="floorId" style="min-width:220px">
+                    @foreach (var o in Model.Offices)
+                    {
+                        <optgroup label="@o.Name">
+                            @foreach (var f in o.Floors)
+                            {
+                                <option value="@f.Id" selected="@(f.Id == Model.Floor.Id)">@f.Name – @o.ShortName</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+                <button class="btn btn-sm" type="submit">Покажи</button>
+            </form>
+        </div>
+        <div class="card-body">
+            <div class="grid grid-2">
+                @foreach (var z in Model.Zones)
+                {
+                    <div class="zone-occ">
+                        <div class="zone-occ-head">
+                            <strong>Зона @z.Zone.Code – @z.Zone.Name</strong>
+                            <span class="small muted nowrap">@z.Percent%</span>
+                        </div>
+                        <div class="progress"><span style="width:@z.Percent%"></span></div>
+                        <div class="small muted">Заети @z.Occupied · свободни @z.Free · недостъпни @z.Unavailable</div>
+                        <div class="mini-map" style="grid-template-columns: repeat(@z.Zone.GridColumns, 1fr)" aria-label="Мини схема на зона @z.Zone.Code">
+                            @foreach (var f in z.Zone.Features)
+                            {
+                                <div class="m feature" style="grid-row:@f.Row; grid-column:@f.Col / span @f.ColSpan" title="@f.Label">@(f.Type == MapFeatureType.ConferenceRoom ? "зала" : "")</div>
+                            }
+                            @foreach (var c in z.Cells)
+                            {
+                                <div class="m @c.State.ToString().ToLowerInvariant()" style="grid-row:@c.Desk.Row; grid-column:@c.Desk.Col" title="Бюро @c.Desk.Number – @c.StateLabel">@c.Desk.Number</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="legend-inline mt-16">
+                <span><span class="swatch free"></span>Свободни: @Model.Zones.Sum(z => z.Free)</span>
+                <span><span class="swatch occupied"></span>Заети: @Model.Zones.Sum(z => z.Occupied)</span>
+                <span><span class="swatch unavailable"></span>Извън строя: @Model.Zones.Sum(z => z.Unavailable)</span>
+                <span style="margin-left:auto">Общо бюра на етажа: <strong>@floorTotal</strong></span>
+            </div>
+        </div>
+    </section>
+
+    <aside class="card">
+        <div class="card-header"><h2 class="card-title">Системни събития</h2></div>
+        <div class="card-body">
+            <ul class="events">
+                @foreach (var e in Model.Events)
+                {
+                    <li class="cat-@e.Category.ToString().ToLowerInvariant() lvl-@e.Level.ToString().ToLowerInvariant()">
+                        <strong>@e.Action</strong>
+                        <span>@e.Details</span><br />
+                        <span>@Fmt.Ago(e.TimestampUtc, Time.UtcNow) · @e.ActorName</span>
+                    </li>
+                }
+                @if (Model.Events.Count == 0)
+                {
+                    <li class="muted">Няма събития.</li>
+                }
+            </ul>
+            <a class="btn btn-block mt-16" asp-action="Logs">Всички системни логове</a>
+            <hr class="section-sep" />
+            <div class="eyebrow">Автоматично освобождаване (@Fmt.Time(BookingRules.CheckInCloses) ч.)</div>
+            <p class="small mt-8">
+                @if (Model.AutoCancelJob is { } job)
+                {
+                    <text>Последно изпълнение: @SofiaTime.ToLocal(job.LastRunUtc).ToString("dd.MM.yyyy HH:mm:ss") · @job.LastResult</text>
+                }
+                else
+                {
+                    <text>Процесът все още не е изпълняван.</text>
+                }
+            </p>
+            <form asp-action="RunAutoCancel" method="post" class="mt-8" data-once>
+                <button class="btn btn-sm" type="submit">Изпълни проверката сега</button>
+            </form>
+        </div>
+    </aside>
+</div>
+
+<section class="card mt-16" id="users">
+    <div class="card-header">
+        <h2 class="card-title">Управление на потребители</h2>
+        <form method="get" class="toolbar" style="gap:8px" role="search">
+            <input type="hidden" name="floorId" value="@Model.Floor.Id" />
+            <label class="sr-only" for="uq">Търсене</label>
+            <input id="uq" type="search" name="q" value="@Model.Search" placeholder="Търсене на потребител…" style="min-width:200px" />
+            <label class="sr-only" for="ustatus">Статус</label>
+            <select id="ustatus" name="status">
+                <option value="" selected="@(Model.StatusFilter is null)">Всички статуси</option>
+                <option value="active" selected="@(Model.StatusFilter == "active")">Активни</option>
+                <option value="pending" selected="@(Model.StatusFilter == "pending")">Очакват одобрение</option>
+                <option value="blocked" selected="@(Model.StatusFilter == "blocked")">Блокирани</option>
+                <option value="rejected" selected="@(Model.StatusFilter == "rejected")">Отхвърлени</option>
+            </select>
+            <label class="sr-only" for="urole">Роля</label>
+            <select id="urole" name="role">
+                <option value="" selected="@(Model.RoleFilter is null)">Всички роли</option>
+                <option value="admin" selected="@(Model.RoleFilter == "admin")">Администратори</option>
+                <option value="employee" selected="@(Model.RoleFilter == "employee")">Служители</option>
+            </select>
+            <button class="btn btn-sm" type="submit">Филтър</button>
+        </form>
+    </div>
+    @if (Model.Users.Count == 0)
+    {
+        <div class="empty"><h3>Няма потребители по зададените критерии</h3><a class="btn" asp-action="Index">Изчисти филтрите</a></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table table-stack">
+                <thead><tr><th>Име и фамилия</th><th>Имейл адрес</th><th>Отдел</th><th>Роля</th><th>Статус</th><th class="right">Действия</th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Users)
+                {
+                    var u = r.User;
+                    <tr>
+                        <td data-label="Име">@u.FullName</td>
+                        <td data-label="Имейл">@u.Email</td>
+                        <td data-label="Отдел">@u.Department</td>
+                        <td data-label="Роля"><span class="badge @(r.IsAdmin ? "badge-admin" : "badge-employee")">@(r.IsAdmin ? "Администратор" : "Служител")</span></td>
+                        <td data-label="Статус"><span class="badge @StatusBadge(u.Status)">@StatusText(u.Status)</span></td>
+                        <td class="right">
+                            <div class="actions">
+                                <a class="btn btn-sm" asp-action="EditUser" asp-route-id="@u.Id">Редакция</a>
+                                @if (u.Status == UserStatus.Pending)
+                                {
+                                    <form asp-action="SetStatus" method="post" class="inline"><input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="op" value="approve" /><input type="hidden" name="returnUrl" value="@returnUrl" /><button class="btn btn-sm btn-success" type="submit">Одобри</button></form>
+                                    <form asp-action="SetStatus" method="post" class="inline"><input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="op" value="reject" /><input type="hidden" name="returnUrl" value="@returnUrl" /><button class="btn btn-sm btn-danger-outline" type="submit">Откажи</button></form>
+                                }
+                                else if (u.Status == UserStatus.Active && u.Id != Context.CurrentUser()!.Id)
+                                {
+                                    <a class="btn btn-sm btn-danger-outline" href="@Url.Action("EditUser", new { id = u.Id })#status"
+                                       data-confirm-action="@Url.Action("SetStatus", new { id = u.Id, op = "block" })"
+                                       data-confirm-title="Блокиране на @u.FullName"
+                                       data-confirm-text="Потребителят ще загуби достъп веднага, а предстоящите му потвърдени резервации ще бъдат анулирани."
+                                       data-confirm-button="Блокирай" data-return-url="@returnUrl">Блокирай</a>
+                                }
+                                else if (u.Status is UserStatus.Blocked or UserStatus.Rejected)
+                                {
+                                    <form asp-action="SetStatus" method="post" class="inline"><input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="op" value="unblock" /><input type="hidden" name="returnUrl" value="@returnUrl" /><button class="btn btn-sm" type="submit">Активирай</button></form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="pager">
+            <span class="muted small">Показани @((Model.Page - 1) * Model.PageSize + 1)–@Math.Min(Model.UsersTotal, Model.Page * Model.PageSize) от общо @Model.UsersTotal потребители</span>
+            <nav class="pages" aria-label="Страници">
+                @if (Model.Page > 1) { <a href="@Url.Action("Index", RouteFor(Model.Page - 1))#users">Предишна</a> } else { <span class="off">Предишна</span> }
+                @for (var p = 1; p <= Model.Pages; p++)
+                {
+                    if (p == Model.Page) { <span class="current" aria-current="page">@p</span> }
+                    else { <a href="@Url.Action("Index", RouteFor(p))#users">@p</a> }
+                }
+                @if (Model.Page < Model.Pages) { <a href="@Url.Action("Index", RouteFor(Model.Page + 1))#users">Следваща</a> } else { <span class="off">Следваща</span> }
+            </nav>
+        </div>
+    }
+</section>

@@ -1,0 +1,35 @@
+@model OfficeForm
+@{ ViewData["Title"] = Model.Id == 0 ? "Нов офис" : $"Офис {Model.Name}"; }
+<div class="page-head">
+    <div>
+        <a class="small" asp-action="Index">← Настройки на офиса</a>
+        <h1 class="mt-8">@(Model.Id == 0 ? "Нов офис" : "Редакция на офис")</h1>
+    </div>
+</div>
+<section class="card card-body" style="max-width:760px">
+    <form asp-action="EditOffice" method="post" novalidate>
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+        <div class="form-row">
+            <div class="field"><label asp-for="Name">Име</label><input asp-for="Name" /><span asp-validation-for="Name" class="field-error"></span></div>
+            <div class="field"><label asp-for="ShortName">Кратко име</label><input asp-for="ShortName" /><span asp-validation-for="ShortName" class="field-error"></span></div>
+        </div>
+        <div class="form-row">
+            <div class="field"><label asp-for="City">Град</label><input asp-for="City" /><span asp-validation-for="City" class="field-error"></span></div>
+            <div class="field"><label asp-for="Address">Адрес</label><input asp-for="Address" /><span asp-validation-for="Address" class="field-error"></span></div>
+        </div>
+        <div class="form-row">
+            <div class="field"><label asp-for="WorkdayStart">Начало на работния ден</label><input asp-for="WorkdayStart" type="time" /><span asp-validation-for="WorkdayStart" class="field-error"></span></div>
+            <div class="field"><label asp-for="WorkdayEnd">Край на работния ден</label><input asp-for="WorkdayEnd" type="time" /><span asp-validation-for="WorkdayEnd" class="field-error"></span></div>
+        </div>
+        <p class="muted small" style="margin:-6px 0 14px">Резервациите са целодневни според работното време. Промяната важи за новите резервации.</p>
+        <div class="stack">
+            <label class="check"><input type="checkbox" asp-for="OpenOnWeekends" /> Офисът работи и в събота и неделя</label>
+            <label class="check"><input type="checkbox" asp-for="IsActive" /> Активен (приема резервации)</label>
+        </div>
+        <div class="page-actions mt-20">
+            <button class="btn btn-primary" type="submit">Запази</button>
+            <a class="btn" asp-action="Index">Откажи</a>
+        </div>
+    </form>
+</section>

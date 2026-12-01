@@ -1,0 +1,133 @@
+@model ProfileVm
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Профил";
+    var json = JsonSerializer.Serialize(Model.Offices.Select(o => new
+    {
+        id = o.Id, name = o.Name,
+        floors = o.Floors.Select(f => new { id = f.Id, name = $"{f.Name} – {o.ShortName}", zones = f.Zones.Select(z => new { id = z.Id, code = z.Code, name = z.Name }) })
+    }));
+    var desksJson = JsonSerializer.Serialize(Model.Desks.Select(d => new { id = d.Id, zoneId = d.ZoneId, number = d.Number, summary = d.Summary }));
+    var floorZones = Model.Offices.SelectMany(o => o.Floors).FirstOrDefault(f => f.Id == Model.FavoriteFloorId)?.Zones ?? new();
+    var zoneDesks = Model.Desks.Where(d => d.ZoneId == Model.FavoriteZoneId).ToList();
+}
+
+<form asp-action="Save" method="post" novalidate id="profile-form">
+    <div class="page-head">
+        <div>
+            <h1>Потребителски профил</h1>
+            <p>Управление на потребителски данни, известия и предпочитани места в офиса.</p>
+        </div>
+        <button type="submit" class="btn btn-primary">Запази промените</button>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+
+    <div class="grid grid-3">
+        <section class="card card-body">
+            <h2 class="card-title" style="margin-bottom:16px">Лични данни</h2>
+            <div class="field">
+                <label asp-for="FullName">Име и фамилия</label>
+                <input asp-for="FullName" autocomplete="name" />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Email">Имейл адрес</label>
+                <input asp-for="Email" type="email" autocomplete="email" />
+                <span asp-validation-for="Email" class="field-error"></span>
+                <span class="help">Използва се и за вход в системата.</span>
+            </div>
+            <div class="field">
+                <label asp-for="Phone">Телефон за връзка</label>
+                <input asp-for="Phone" type="tel" autocomplete="tel" />
+                <span asp-validation-for="Phone" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label for="dept">Отдел / екип</label>
+                <input id="dept" value="@Model.Department" readonly />
+                <span class="help">Променя се от администратор.</span>
+            </div>
+        </section>
+
+        <section class="card card-body">
+            <h2 class="card-title" style="margin-bottom:16px">Настройки за известия</h2>
+            @if (!Model.SmtpConfigured)
+            {
+                <div class="alert alert-warning small">Изпращането на имейли не е конфигурирано (няма SMTP сървър). Настройките се запазват, но в момента системата не изпраща имейли.</div>
+            }
+            <div class="stack">
+                <label class="check"><input type="checkbox" asp-for="NotifyEmail" /><span><strong>Имейл известия</strong><br /><span class="muted small">Потвърждения и напомняния по имейл.</span></span></label>
+                <label class="check"><input type="checkbox" asp-for="NotifyReminder" /><span><strong>Напомняне преди резервация</strong><br /><span class="muted small">30 минути преди началото на работния ден.</span></span></label>
+                <label class="check"><input type="checkbox" asp-for="NotifyWeeklyReport" /><span><strong>Седмичен отчет</strong><br /><span class="muted small">Обобщение на посещенията в офиса за седмицата.</span></span></label>
+                <label class="check"><input type="checkbox" asp-for="NotifyChanges" /><span><strong>Известия за промени</strong><br /><span class="muted small">Ако има промяна в статуса на бюрото или етажа.</span></span></label>
+            </div>
+        </section>
+
+        <section class="card card-body" id="prefs">
+            <h2 class="card-title" style="margin-bottom:16px">Предпочитани места</h2>
+            <div class="field">
+                <label for="FavoriteFloorId">Любим етаж</label>
+                <select id="FavoriteFloorId" name="FavoriteFloorId">
+                    <option value="">Без предпочитание</option>
+                    @foreach (var o in Model.Offices)
+                    {
+                        <optgroup label="@o.Name">
+                            @foreach (var f in o.Floors)
+                            {
+                                <option value="@f.Id" selected="@(f.Id == Model.FavoriteFloorId)">@f.Name – @o.ShortName</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+                <span asp-validation-for="FavoriteFloorId" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label for="FavoriteZoneId">Любима зона</label>
+                <select id="FavoriteZoneId" name="FavoriteZoneId">
+                    <option value="">Без предпочитание</option>
+                    @foreach (var z in floorZones)
+                    {
+                        <option value="@z.Id" selected="@(z.Id == Model.FavoriteZoneId)">Зона @z.Code – @z.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="FavoriteZoneId" class="field-error"></span>
+            </div>
+            <div class="field">
+                <label for="FavoriteDeskId">Любимо бюро</label>
+                <select id="FavoriteDeskId" name="FavoriteDeskId" disabled="@(zoneDesks.Count == 0)">
+                    <option value="">Без предпочитание</option>
+                    @foreach (var d in zoneDesks)
+                    {
+                        <option value="@d.Id" selected="@(d.Id == Model.FavoriteDeskId)">Бюро @d.Number – @d.Summary</option>
+                    }
+                </select>
+                <span asp-validation-for="FavoriteDeskId" class="field-error"></span>
+                <span class="help">Етажът и зоната се попълват автоматично при нова резервация.</span>
+            </div>
+        </section>
+    </div>
+</form>
+
+<section class="card card-body mt-16" id="security">
+    <h2 class="card-title">Сигурност и парола</h2>
+    <form asp-action="ChangePassword" method="post" novalidate class="mt-16" data-once>
+        <div class="form-row-3">
+            <div class="field">
+                <label for="Password_CurrentPassword">Текуща парола</label>
+                <input type="password" id="Password_CurrentPassword" name="Password.CurrentPassword" autocomplete="current-password" required />
+            </div>
+            <div class="field">
+                <label for="Password_NewPassword">Нова парола</label>
+                <input type="password" id="Password_NewPassword" name="Password.NewPassword" autocomplete="new-password" required />
+                <span class="help">Поне 8 символа, главна и малка буква и цифра.</span>
+            </div>
+            <div class="field">
+                <label for="Password_ConfirmPassword">Повтори новата парола</label>
+                <input type="password" id="Password_ConfirmPassword" name="Password.ConfirmPassword" autocomplete="new-password" required />
+            </div>
+        </div>
+        <button type="submit" class="btn">Промени паролата</button>
+    </form>
+</section>
+
+<script type="application/json" id="offices-data">@Html.Raw(json)</script>
+<script type="application/json" id="desks-data">@Html.Raw(desksJson)</script>

@@ -1,0 +1,39 @@
+@model BookingViewVm
+@{
+    var b = Model.Booking;
+    ViewData["Title"] = Model.Changed ? "Резервацията е променена" : "Успешна резервация";
+}
+
+<partial name="_Stepper" model="(4, (BookingQuery?)null, (string?)null)" />
+
+<section class="card success-card">
+    <div class="success-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </div>
+    <h1>@(Model.Changed ? "Резервацията е променена!" : "Успешна резервация!")</h1>
+    <p class="muted mt-8">Вашето работно място беше успешно @(Model.Changed ? "променено" : "запазено") в системата.</p>
+
+    <div class="summary-box">
+        <div class="eyebrow">Детайли за резервацията · @b.Code</div>
+        <div class="grid grid-2">
+            <div><div class="muted small">Офис / зона</div><div class="val">@b.Desk.Zone.Floor.Office.ShortName, етаж @b.Desk.Zone.Floor.Number, зона @b.Desk.Zone.Code</div></div>
+            <div><div class="muted small">Работно място (бюро)</div><div class="val text-red">Бюро @b.Desk.Number</div></div>
+            <div><div class="muted small">Дата</div><div class="val">@Fmt.DateLong(b.Date)</div></div>
+            <div><div class="muted small">Времеви слот</div><div class="val">Цял ден (@Fmt.Range(b.StartTime, b.EndTime))</div></div>
+            <div><div class="muted small">Статус</div><div class="val"><partial name="_StatusBadge" model="b" /></div></div>
+            <div><div class="muted small">Чекиране</div><div class="val">@Fmt.Time(BookingRules.CheckInOpens) – @Fmt.Time(BookingRules.CheckInCloses) ч. в деня на резервацията</div></div>
+        </div>
+        @if (!string.IsNullOrEmpty(b.Note))
+        {
+            <p class="small mt-16"><span class="muted">Бележка:</span> @b.Note</p>
+        }
+    </div>
+
+    <div class="page-actions" style="justify-content:center">
+        @if (b.Status != BookingStatus.Cancelled)
+        {
+            <a class="btn btn-lg" asp-action="Ics" asp-route-id="@b.Id">Добави в календар (.ics)</a>
+        }
+        <a class="btn btn-primary btn-lg" asp-controller="MyBookings" asp-action="Index">Към моите резервации</a>
+    </div>
+</section>
