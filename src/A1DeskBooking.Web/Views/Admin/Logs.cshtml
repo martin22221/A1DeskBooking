@@ -30,17 +30,17 @@
         <button class="btn" type="submit">Филтрирай</button>
     </form>
     <div class="table-wrap">
-        <table class="table table-wide">
+        <table class="table table-wide table-stack">
             <thead><tr><th>Време</th><th>Категория</th><th>Действие</th><th>Детайли</th><th>Извършител</th></tr></thead>
             <tbody>
             @foreach (var e in Model.Items)
             {
                 <tr>
-                    <td class="nowrap">@SofiaTime.ToLocal(e.TimestampUtc).ToString("dd.MM.yyyy HH:mm:ss")</td>
-                    <td><span class="badge @(e.Level == AuditLevel.Warning ? "badge-cancelled" : e.Category == AuditCategory.System ? "badge-confirmed" : "badge-time")">@CatLabel(e.Category)</span></td>
-                    <td class="strong">@e.Action</td>
-                    <td class="small">@e.Details</td>
-                    <td class="nowrap">@e.ActorName</td>
+                    <td data-label="Време" class="nowrap">@SofiaTime.ToLocal(e.TimestampUtc).ToString("dd.MM.yyyy HH:mm:ss")</td>
+                    <td data-label="Категория"><span class="badge @(e.Level == AuditLevel.Warning ? "badge-cancelled" : e.Category == AuditCategory.System ? "badge-confirmed" : "badge-time")">@CatLabel(e.Category)</span></td>
+                    <td class="strong cell-head">@e.Action</td>
+                    <td data-label="Детайли" class="small span-2 later">@e.Details</td>
+                    <td data-label="Извършител">@e.ActorName</td>
                 </tr>
             }
             @if (Model.Items.Count == 0)

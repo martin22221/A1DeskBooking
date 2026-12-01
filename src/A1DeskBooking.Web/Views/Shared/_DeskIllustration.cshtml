@@ -33,7 +33,7 @@
     {
         <rect x="180" y="226" width="24" height="10" rx="2" fill="#6b7783"/>
         <rect x="466" y="226" width="24" height="10" rx="2" fill="#6b7783"/>
-        <g><text x="335" y="214" text-anchor="middle" font-family="Segoe UI, Arial" font-size="12" fill="#5f6873">⇅ регулируема височина</text></g>
+        <g class="ill-note"><text x="335" y="214" text-anchor="middle" font-family="Segoe UI, Arial" font-size="12" fill="#5f6873">⇅ регулируема височина</text></g>
     }
     @if (Model.HasMonitor)
     {
@@ -56,7 +56,7 @@
     }
     else
     {
-        <g><text x="336" y="150" text-anchor="middle" font-family="Segoe UI, Arial" font-size="13" fill="#7a848f">без външен монитор</text></g>
+        <g class="ill-note"><text x="336" y="150" text-anchor="middle" font-family="Segoe UI, Arial" font-size="13" fill="#7a848f">без външен монитор</text></g>
     }
     @if (Model.HasDockingUsbC)
     {
@@ -72,6 +72,6 @@
     <rect x="332" y="224" width="8" height="26" fill="#55606c"/>
     <rect x="310" y="250" width="52" height="5" rx="2" fill="#55606c"/>
     <!-- табела с номер -->
-    <rect x="474" y="132" width="60" height="28" rx="4" fill="#d81e28"/>
-    <g><text x="504" y="151" text-anchor="middle" font-family="Segoe UI, Arial" font-size="14" font-weight="700" fill="#fff">@Model.Number</text></g>
+    <rect x="466" y="126" width="80" height="38" rx="5" fill="#d81e28"/>
+    <g><text x="506" y="153" text-anchor="middle" font-family="Segoe UI, Arial" font-size="22" font-weight="700" fill="#fff">@Model.Number</text></g>
 </svg>

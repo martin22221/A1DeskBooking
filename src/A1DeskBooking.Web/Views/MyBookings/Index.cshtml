@@ -78,12 +78,12 @@
                 @foreach (var b in Model.Items)
                 {
                     <tr>
-                        <td data-label="№" class="nowrap">#@b.Code</td>
-                        <td data-label="Офис / зона">@b.Desk.Zone.Floor.Office.ShortName – ет. @b.Desk.Zone.Floor.Number, зона @b.Desk.Zone.Code</td>
-                        <td data-label="Бюро"><span class="desk-no">Бюро @b.Desk.Number</span></td>
+                        <td data-label="№" class="cell-head nowrap"><span class="desk-no mobile-only">Бюро @b.Desk.Number</span> <span class="code">#@b.Code</span></td>
+                        <td data-label="Офис / зона" class="span-2">@b.Desk.Zone.Floor.Office.ShortName – ет. @b.Desk.Zone.Floor.Number, зона @b.Desk.Zone.Code</td>
+                        <td data-label="Бюро" class="desktop-only"><span class="desk-no">Бюро @b.Desk.Number</span></td>
                         <td data-label="Дата" class="nowrap">@Fmt.Date(b.Date)</td>
                         <td data-label="Време" class="nowrap">Цял ден <span class="muted small">(@Fmt.Range(b.StartTime, b.EndTime))</span></td>
-                        <td data-label="Статус"><partial name="_StatusBadge" model="b" /> <partial name="_TimeBadge" model="(b, Model.Today)" /></td>
+                        <td data-label="Статус" class="span-2"><partial name="_StatusBadge" model="b" /> <partial name="_TimeBadge" model="(b, Model.Today)" /></td>
                         <td class="right"><partial name="_BookingActions" model="(b, Model.Now, returnUrl)" /></td>
                     </tr>
                 }
@@ -106,7 +106,7 @@
     }
 </section>
 
-<section class="grid grid-3 mt-16">
+<section class="grid grid-3 kpis mt-16">
     <div class="card kpi">
         <div class="eyebrow">Предстоящи резервации</div>
         <div class="value">@Model.UpcomingActive активни</div>

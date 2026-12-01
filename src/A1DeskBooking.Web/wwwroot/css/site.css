@@ -346,7 +346,6 @@ dialog.confirm .actions { margin-top: 18px; }
   .with-side, .with-left { grid-template-columns: minmax(0, 1fr); }
   .grid-3 { grid-template-columns: minmax(0, 1fr); }
   .stepper .summary { margin-left: 0; width: 100%; }
-  #desk-picker > section { order: -1; }
 }
 @media (max-width: 640px) {
   html { font-size: 15px; }
@@ -364,11 +363,97 @@ dialog.confirm .actions { margin-top: 18px; }
   .brand-sub { display: none; }
   .success-card { padding: 26px 18px; }
   .toolbar > * { width: 100%; }
+  .card-header > .toolbar, .card-header > form.toolbar { width: 100%; justify-content: stretch; }
+  .card-header .toolbar > input, .card-header .toolbar > select { width: 100%; min-width: 0 !important; }
+
+  /* Таблиците стават компактни карти: заглавие, данни в 2 колони, действия отдолу */
+  .table-stack { min-width: 0; }
   .table-stack thead { display: none; }
-  .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display: block; width: 100%; }
-  .table-stack tr { border-bottom: 1px solid var(--border); padding: 8px 0; }
-  .table-stack td { border: none; padding: 4px 14px; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
-  .table-stack td::before { content: attr(data-label); color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; text-align: left; font-weight: 600; }
-  .table-stack td.right { justify-content: flex-end; }
-  .table-stack td.right::before { content: none; }
+  .table-stack, .table-stack tbody { display: block; width: 100%; }
+  .table-stack tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .table-stack tr:last-child { border-bottom: none; }
+  .table-stack td { display: block; padding: 0; border: none; min-width: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .table-stack td::before { content: attr(data-label); display: block; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 650; margin-bottom: 2px; }
+  .table-stack td:not([data-label])::before { content: none; }
+  .table-stack td.span-2 { grid-column: 1 / -1; }
+  .table-stack td.cell-head { grid-column: 1 / -1; order: -1; font-size: 1.02rem; font-weight: 650; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .table-stack td.cell-head::before { content: none; }
+  .table-stack td.cell-head .desk-no { font-size: 1.05rem; }
+  .table-stack td .badge { margin: 2px 4px 2px 0; }
+  .table-stack td.right { grid-column: 1 / -1; order: 99; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .table-stack td.right .actions { justify-content: stretch; }
+  .table-stack td.right .actions > *, .table-stack td.right .actions form > .btn { flex: 1 1 0; }
+  .table-stack td.right .actions form.inline { display: flex; flex: 1 1 0; }
+  .table-stack td.right .actions .btn { width: 100%; padding-top: 8px; padding-bottom: 8px; }
+  .table-stack td.empty { grid-column: 1 / -1; }
+
+  /* Списък с бюра: състоянието и бутонът на един ред */
+  .desk-list .table-stack td.state { order: 1; align-self: center; }
+  .desk-list .table-stack td.right { order: 2; grid-column: auto; padding-top: 0; border-top: none; display: flex; justify-content: flex-end; align-items: center; text-align: right; }
+  .desk-list .table-stack td.equip { order: 3; }
+  .desk-list .table-stack td.right .btn { width: auto; padding: 7px 18px; }
+
+  /* KPI карти по две на ред */
+  .grid-4.kpis, .grid-3.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid-3.kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .kpis .kpi { padding: 12px 14px; }
+  .kpis .kpi .value { font-size: 1.3rem; }
+  .kpis .kpi .hint { font-size: .8rem; }
+
+  /* Илюстрация: ситните надписи са нечетими на малък екран */
+  .desk-hero .ill-note { display: none; }
+
+  .pager { justify-content: center; text-align: center; }
+  .footer .container { flex-direction: column; gap: 2px; }
+}
+
+/* Избор на бюро на телефон: зона → схема → легенда, избраното бюро е залепено отдолу */
+@media (max-width: 960px) {
+  #desk-picker > aside { display: contents; }
+  #desk-picker > aside > .card { margin-top: 0; }
+  #desk-picker .zone-card { order: 1; }
+  #desk-picker > section { order: 2; }
+  #desk-picker .legend-card { order: 3; }
+  #desk-picker .legend-card .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #desk-picker .selected-panel { order: 4; position: sticky; bottom: 0; z-index: 20; padding: 12px 14px; box-shadow: 0 -6px 18px rgba(16, 24, 40, .12); border-color: var(--border-strong); }
+  #desk-picker .selected-panel .eyebrow { display: none; }
+  #desk-picker .selected-panel .mt-8 { margin-top: 0; }
+  #desk-picker .selected-panel .mt-16 { margin-top: 10px; }
+  #desk-picker .selected-panel .desk-title { font-size: 1.1rem; }
+  #desk-picker .selected-panel [data-sel=equip] { display: none; }
+  .zone-list { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
+
+/* Помощни класове за показване само на телефон / само на компютър */
+.mobile-only { display: none; }
+.form-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+@media (max-width: 640px) {
+  .mobile-only { display: inline; }
+  .desktop-only { display: none !important; }
+  .table-stack td.cell-head .code { color: var(--muted); font-size: .85rem; font-weight: 500; }
+  .form-actions .btn { width: 100%; }
+}
+
+/* Схемата на зоната: колоните идват от настройките на зоната */
+.floorplan { grid-template-columns: repeat(var(--cols, 5), minmax(84px, 1fr)); }
+@media (max-width: 640px) {
+  .table-stack td.later { order: 5; }
+  .desk-list .table-stack tr.row-selected { background: var(--blue-bg); }
+  .desk-list .table-stack tr.row-selected td { background: transparent; }
+  .floorplan-scroll { margin-left: -4px; margin-right: -4px; }
+  .floorplan { grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); min-width: calc(var(--cols, 5) * 56px); gap: 12px 6px; padding: 22px 8px 26px; }
+  .desk { min-height: 54px; font-size: .9rem; padding: 4px 2px; border-radius: 5px; }
+  .desk small { font-size: .58rem; letter-spacing: -.01em; }
+  .desk .equip { display: none; }
+  .feature { min-height: 54px; font-size: .7rem; padding: 4px; }
+  .floorplan .window-label { font-size: .65rem; right: 12px; }
+}
+@media (max-width: 640px) {
+  /* Стъпките остават на един ред: дългото име на текущата стъпка се пренася вътре в нея */
+  .stepper { padding: 12px 14px; }
+  .stepper > .step, .stepper > .step-sep { margin-bottom: 0; }
+  .step.current { flex: 1 1 0; min-width: 0; }
+  .stepper > .step-sep { flex: 0 0 12px; }
+  .step.current .label-text { white-space: normal; line-height: 1.15; font-size: .88rem; }
+  .step-sep { min-width: 8px; }
 }

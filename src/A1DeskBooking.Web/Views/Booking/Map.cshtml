@@ -14,7 +14,7 @@
 
 <div class="with-left" id="desk-picker" data-view="@Model.Q.View">
     <aside class="stack">
-        <div class="card card-body">
+        <div class="card card-body legend-card">
             <h2 class="eyebrow">Легенда</h2>
             <ul class="legend mt-8">
                 <li><span class="swatch free"></span> Свободно бюро</li>
@@ -28,7 +28,7 @@
             </ul>
         </div>
 
-        <div class="card card-body">
+        <div class="card card-body zone-card">
             <h2 class="eyebrow">Зона в офиса</h2>
             <div class="zone-list mt-8">
                 @foreach (var z in Model.Zones)
@@ -96,7 +96,7 @@
 
         <div id="view-map">
             <div class="floorplan-scroll">
-                <div class="floorplan" style="grid-template-columns: repeat(@Model.Zone.GridColumns, minmax(84px, 1fr));" aria-label="Схема на зона @Model.Zone.Code">
+                <div class="floorplan" style="--cols: @Model.Zone.GridColumns;" aria-label="Схема на зона @Model.Zone.Code">
                     <span class="window-wall" aria-hidden="true"></span>
                     <span class="window-label" aria-hidden="true">прозорци</span>
                     @foreach (var f in Model.Zone.Features)
@@ -137,9 +137,9 @@
                     {
                         var d = c.Desk;
                         <tr data-desk-id="@d.Id" class="@(c.State == DeskState.Selected ? "row-selected" : "")">
-                            <td data-label="Бюро"><span class="desk-no">Бюро @d.Number</span><div class="muted xs">@d.Title</div></td>
-                            <td data-label="Състояние"><span class="legend" style="display:inline-flex;align-items:center;gap:6px"><span class="swatch @StateClass(c.State)"></span>@c.StateLabel</span></td>
-                            <td data-label="Оборудване" class="small">@Equip(d)</td>
+                            <td data-label="Бюро" class="cell-head"><span class="desk-no">Бюро @d.Number</span><div class="muted xs">@d.Title</div></td>
+                            <td data-label="Състояние" class="state"><span class="legend" style="display:inline-flex;align-items:center;gap:6px"><span class="swatch @StateClass(c.State)"></span>@c.StateLabel</span></td>
+                            <td data-label="Оборудване" class="small equip span-2">@Equip(d)</td>
                             <td class="right">
                                 @if (c.Selectable)
                                 {

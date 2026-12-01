@@ -23,7 +23,7 @@
     </div>
 </div>
 
-<section class="grid grid-4">
+<section class="grid grid-4 kpis">
     <div class="card kpi">
         <div class="eyebrow">Общо бюра</div>
         <div class="value">@Model.TotalDesks</div>
@@ -174,9 +174,9 @@
                 {
                     var u = r.User;
                     <tr>
-                        <td data-label="Име">@u.FullName</td>
-                        <td data-label="Имейл">@u.Email</td>
-                        <td data-label="Отдел">@u.Department</td>
+                        <td data-label="Име" class="cell-head">@u.FullName</td>
+                        <td data-label="Имейл" class="span-2">@u.Email</td>
+                        <td data-label="Отдел" class="span-2">@u.Department</td>
                         <td data-label="Роля"><span class="badge @(r.IsAdmin ? "badge-admin" : "badge-employee")">@(r.IsAdmin ? "Администратор" : "Служител")</span></td>
                         <td data-label="Статус"><span class="badge @StatusBadge(u.Status)">@StatusText(u.Status)</span></td>
                         <td class="right">
